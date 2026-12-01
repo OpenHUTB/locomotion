@@ -1,28 +1,35 @@
-\documentclass[lettersize,journal]{IEEEtran}
+% Use build_ieee_windows.ps1 to stage the Windows text fonts for Tectonic.
+\ifdefined\XeTeXversion
+  \IfFileExists{build-fonts/times.ttf}{\input{ieee_windows_fonts.tex}}{}
+\fi
+\documentclass[letterpaper,journal]{IEEEtran}
 \usepackage{amsmath,amsfonts}
-\usepackage{algorithmic}
-\usepackage{orcidlink}
-\usepackage{booktabs}
-\usepackage{algorithm}
-\usepackage{xcolor}
-\usepackage{multirow}
 \usepackage{array}
-\usepackage[caption=false,font=normalsize,labelfont=sf,textfont=sf]{subfig}
-\usepackage{textcomp}
-\usepackage{stfloats}
-\usepackage{url}
-\usepackage{verbatim}
-\usepackage{graphicx}
-\usepackage{gensymb}
+\usepackage{booktabs}
 \usepackage{cite}
-\renewcommand{\textcolor}[2]{#2}
-\hyphenation{op-tical net-works semi-conduc-tor IEEE-Xplore}
-% updated with editorial comments 8/9/2021
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{orcidlink}
+\hypersetup{pdftitle={Phase-Conditioned Hierarchical Learning for Whole-Body Musculoskeletal Control}}
+
+% Main data: D:/work/qflex_run/walk_direct_vel15_five_seed/matched_reward_comparison.csv
+% CrossQ and single-branch ablations: D:/work/qflex_run/walk_formal_batch/five_seed_summary.csv
+% Foot reference diagnostic: D:/work/qflex_run/walk_mtp_phases/mean_phase_cost.csv
+% Amplitude comparison: D:/work/qflex_run/walk_vel15_five_seed/five_seed_comparison.csv
+% Joint cycles: D:/work/qflex_run/walk_vel15_joint_cycles/joint_cycle_rmse.csv
+% Ablation: D:/work/qflex_run/synergy_ablation_5m_s101_s102_summary.csv
+% Shared frequency: D:/work/qflex_run/shared_frequency_s101_3m_5m_comparison.csv
+%                   D:/work/qflex_run/shared_frequency_s102_3m_5m_comparison.csv
+% Prior recipe: D:/work/qflex_run/reproduce_ms700_synergy_prior.sh
+% Archived decoder used for training and evaluation: synergy_decoder_rank256_v1.npz.before_repro
+% Archived decoder SHA-256:
+% 54b562761716ea328c93dbd706aa08b576d91f4263f2ffdd09c01cad19c2d886
+% Decoder rebuilt from the same checkpoint (repro_manifest.txt), SHA-256:
+% 0fd5ab34b4f32312e0524574ee6fe620abe09296c6d529ee9a7381911fc9c255
 
 \begin{document}
 
-\title{UTDT: A Baseline Benchmark for Urban Traffic \\ Flow Digital Twins via Roadside \\ LiDAR-Camera Fusion}
-
+\title{Phase-Conditioned Hierarchical Learning for Whole-Body Musculoskeletal Control}
 \author{\hypersetup{
 		colorlinks=false,
 		pdfborder={0 0 0}
@@ -31,471 +38,441 @@
 
 \thanks{Haidong Wang is with Hunan University of Technology and Business, Changsha 410082, China, and Xiangjiang Laboratory; Pengfei Xiao, Ao Liu, Jianhua Zhang and Qia Shan are with Hunan University Of Technology and Business, Changsha 410082, China (e-mail: whd@hutb.edu.cn; 2893666867@qq.com; 2496556459@qq.com; zhangjianhua6682@126.com; s540534349@163.com).(\textit{Corresponding author: Haidong Wang.})
 }}
-%\thanks{H. Wang is with Hunan University of Technology and Business, Changsha 410082, China, and %Xiangjiang Laboratory; P. Xiao, A. Liu, J. Zhang and Q. Shan are with Hunan University Of Technology %and Business, Changsha 410082, China (e-mail: whd@hutb.edu.cn; 2893666867@qq.com; 2496556459@qq.com; %zhangjianhua6682@126.com; s540534349@163.com).
-	
-% <-this % stops a space
- %\thanks{Manuscript received April 19, 2021; revised August 16, 2021.}}
-
-% The paper headers
-\markboth{Journal of \LaTeX\ Class Files,~Vol.~14, No.~8, August~2021}%
-{Shell \MakeLowercase{\textit{et al.}}: A Sample Article Using IEEEtran.cls for IEEE Journals}
-
-%\IEEEpubid{0000--0000/00\$00.00~\copyright~2021 IEEE}
-% Remember, if you use this you must call \IEEEpubidadjcol in the second
-% column for its text to clear the IEEEpubid mark.
-
 \maketitle
 
 \begin{abstract}
-\begingroup
-\hypersetup{pdfborder={0 0 0}}The source code and datasets are available at \url
-{https://github.com/OpenHUTB/traffic\_twin}.
-\endgroup
+Muscle-driven human simulation makes it possible to study how muscle coordination and sensory feedback shape whole-body movement. Learning to walk in such a model requires discovering which of hundreds of muscles should act together and when, while maintaining balance through changing ground contact. We present a hierarchical controller that combines phase-conditioned muscle synergies, bilateral rhythm generation, and local musculotendon feedback. A Qflex policy produces 260 commands, which the controller maps to 700 muscle excitations. A separately trained direct policy provides the action data used to fit the fixed decoder. In level-ground reference walking, we compare the hierarchical and direct controllers using matched rewards and five training seeds with five million online environment steps per seed. The hierarchical controller with fixed reference frequencies and averaged amplitudes reaches the episode time limit in 199 of 200 trials, versus 198 of 200 for direct Qflex. It reduces mean active-joint tracking error from 0.1074 to 0.0989 rad, while mean forward speed decreases from 0.996 to 0.932 m/s. Direct CrossQ completes 12 of the same 200 trials. Independently removing the rhythmic muscle correction or local sensory feedback yields 186 completions in each case. Phase-aligned and contact-aligned analyses locate a remaining error in right-knee flexion during support. Targeted interventions reduce the associated extension torque without restoring support-phase flexion under the tested settings. These results characterize the trade-off between structured whole-body coordination and local joint control.
 \end{abstract}
 
 \begin{IEEEkeywords}
-
+Musculoskeletal simulation, locomotion, hierarchical control, muscle synergies, central pattern generation, reinforcement learning.
 \end{IEEEkeywords}
 
 \section{Introduction}
-\IEEEPARstart{W}{ith} 
-In recent years, deep reinforcement learning (DRL) has demonstrated remarkable success in solving complex locomotion tasks for legged and humanoid robots. 
-However, achieving energy-efficient, highly robust, and biologically plausible continuous walking gaits in unstructured environments remains a significant challenge. 
-To address these biomechanical and control bottlenecks, researchers have increasingly drawn inspiration from the hierarchical mechanisms of the biological Central Nervous System (CNS). 
-The existing literature closely related to our study can be broadly categorized into two main streams: (1) high-level brain-inspired learning frameworks, particularly those simulating the Actor-Critic mechanisms of the basal ganglia, and (2) low-level spinal-like control strategies, focusing on Central Pattern Generators (CPGs) and proprioceptive reflexes. 
-While substantial progress has been made in both domains independently, integrating top-down neuromodulation with bottom-up instantaneous reflexes within a unified architecture is still under-explored. 
+\IEEEPARstart{W}{hole}-body locomotion requires the nervous and musculoskeletal systems to coordinate rhythmic motion with continual sensory correction. The muscles act through a coupled mechanical system. A change in one muscle's excitation can affect several joints, and successful motion depends on interaction with the ground as well as the positions of the limbs. Large-scale human models make these interactions available in simulation and allow the study of how controller organization affects the resulting motion \cite{zuo2024self}. A usable walking controller must coordinate the limbs, maintain support during contact, and follow a reference without losing forward progression.
+
 \begin{figure}[!t]
-	% \centerline{\includegraphics[width=\columnwidth]{picture/picture1.eps}}
-	\caption{}
-	\label{fig:1}
+\centering
+\includegraphics[width=\columnwidth]{figures/concept.pdf}
+\caption{Role of the hierarchy. Direct Qflex predicts individual muscle commands. The hierarchical policy predicts synergy and rhythm commands, which the step-level controller combines with muscle feedback to drive the same body.}
+\label{fig:concept}
 \end{figure}
 
-\section{Related Work}
-We have summarized research work on different aspects of.
+The learning problem has three practical challenges. First, redundant muscles can produce similar joint motion through different combinations of excitation. Direct exploration permits these combinations, but a policy must learn which changes tend to work together. Second, the usefulness of a muscle command changes across a stride. A command that supports the body in stance may impair foot clearance during swing. Third, improving agreement with a reference trajectory does not guarantee better support, speed, or recovery. A controller can reduce errors at many joints while retaining a systematic deviation at one important joint, particularly near contact transitions.
 
-\textbf{Actor-Critic Learning Framework.}
-Research in biological neuroscience indicates that the learning mechanism of the basal ganglia in mammals has a high degree of correspondence with the Actor-Critic architecture in reinforcement learning.
-The phasic activity of midbrain dopamine neurons encodes the reward prediction error, which is mathematically equivalent to the temporal difference (TD) error in reinforcement learning.
-This biological signal regulates the plasticity of cortico-striatal synapses, where the dorsal striatum responsible for action selection corresponds to "Actor" and the ventral striatum responsible for value assessment corresponds to "Critic".
-Inspired by this, recent research has focused on introducing reinforcement learning into pulse neural networks (SNNs) to achieve efficient robot control in high-dimensional continuous spaces.
-For example, Tang et al. proposed a pulse Actor network based on population coding (PopSAN), which, through joint training with a deep Critic network, significantly reduces the energy consumption of the controller while maintaining continuous control accuracy, and successfully deployed it in multi-degree-of-freedom robot control tasks \cite{tang2021deep}.
-Additionally, Zhang et al. proposed a multi-scale dynamic coding improved pulse Actor network (MDC-SAN) by simulating the complex dynamic coding and simple readout mechanisms in the biological brain, further verifying the superiority of the brain-like spatiotemporal computing in reinforcement learning decision-making \cite{zhang2022multi}.
-These works demonstrate that the brain-like AC framework integrating dopaminergic regulatory mechanisms and pulse computing shows great potential in solving complex robot dynamics control and improving algorithm energy efficiency.
-However, most of these existing brain-inspired RL frameworks still rely on an end-to-end control paradigm, directly mapping states to high-dimensional joint or muscle excitations, which neglects the hierarchical nature of the biological Central Nervous System (CNS). 
-To bridge this gap, the first key innovation of our work is the proposal of a hierarchical motor control framework that seamlessly integrates this "brain-like" Actor-Critic learning with a "spinal-like" low-level Central Pattern Generator (CPG) network. 
-Unlike direct joint control, our dorsal striatum (Actor) outputs continuous top-down modulatory signals to dynamically adjust the intrinsic parameters of the spinal CPGs, which significantly truncates the unconstrained exploration space and improves the sample efficiency of the algorithm.
+Qflex addresses high-dimensional exploration with a value-guided action flow \cite{wei2026qflex}. This gives us a natural direct-control comparator and a learning algorithm for testing a structured alternative. We retain the learning algorithm on both sides of the main comparison. Fig.~\ref{fig:concept} shows what changes at the controller level. A policy arranges a smaller set of commands, a fixed decoder converts those commands into coordinated muscle patterns, and a bilateral rhythm generator and local sensory correction modify excitation during each simulation step.
 
-\textbf{Locomotion Control Network Structure.}
-The complex movement control of vertebrates is highly dependent on the multi-layered neural circuits of the central nervous system, especially the central pattern generator (CPG) in the spinal cord and the synergy with the sensory reflex pathways.
-The spinal cord CPG circuit can spontaneously generate coordinated movement rhythms for multiple or bipedal locomotion without the input of rhythmic signals from higher brain regions;while the proprioceptive reflexes (such as the stretch reflex) achieve rapid responses to external disturbances by directly regulating the activity of motor neurons. 
-Current research on foot-based and humanoid robots widely draw on this hierarchical mechanism, by combining the intrinsic rhythmicity of the CPG with reinforcement learning to address the mobility challenges in unstructured terrains. 
-Bellegarda and Ijspeert proposed a CPG-RL framework, where the CPG is directly incorporated as a part of the Actor network, using deep reinforcement learning to adaptively adjust the intrinsic amplitude and frequency of the oscillator, successfully achieving omnidirectional robust movement of the robot \cite{bellegarda2022cpg}. 
-On this basis, they further expanded the Visual CPG-RL system, enabling the robot to combine visual feedback with CPG rhythms to generate adaptive gaits in complex terrains \cite{bellegarda2024visual}. 
-For the dynamic balance problem in complex environments, the latest research explores a multi-level control framework that seamlessly integrates the posture reflex mechanism with neural networks. 
-This architecture inspired by spinal cord neural dynamics (such as the RLOC control framework) not only can rapidly correct the robot's foot trajectory using local proprioceptive data, but also dynamically optimizes motion parameters through the upper-level reinforcement learning strategy, thereby significantly improving the robot's motion robustness on uneven terrains while maintaining the sample efficiency of the algorithm \cite{gangapurwala2022rloc}. 
-Furthermore, in complex and unstructured environments, bipedal robots are highly susceptible to unpredictable external forces. 
-Conventional end-to-end RL controllers rely exclusively on high-level neural networks for global state evaluation and decision-making. 
-However, this centralized paradigm inherently suffers from cognitive latency, rendering the system vulnerable to split-second dynamic perturbations. 
-To overcome this limitation, the second key innovation of our framework is the integration of ultra-low-latency proprioceptive reflex loops inspired by biological stretch reflexes. 
-Operating at a high frequency (e.g., 1000 Hz) , these local feedback loops process muscle length and velocity data to generate an instantaneous and substantial counter-acting muscle excitation drive. 
-By completely bypassing the high-level cortical processing delay , this bottom-up biomimetic mechanism provides powerful localized posture compensation, significantly enhancing the dynamic robustness of the humanoid robot against severe anomalous deviations.
+The hierarchy draws on three observations about biological locomotion. Muscle activity exhibits coordination across muscles rather than a separate temporal program for every muscle \cite{ivanenko2004five}. The timing of rhythmic signals matters for organizing bilateral movement. Local sensory responses can vary with the gait phase and the state of support \cite{vanwezel1997reflex,geyer2010reflex}. These observations motivate how information is routed through the controller. Our coordination patterns are learned from simulated motor commands, and the oscillator and feedback equations are engineering abstractions.
 
-\section{Method}
-\subsection{Problem Definition.}
-To achieve robust and adaptive locomotion for humanoid robots in complex environments, this paper proposes a hierarchical motor control framework inspired by the biological Central Nervous System (CNS). 
-As illustrated in the overall system architecture in Fig. 1, the proposed framework seamlessly integrates a "brain-like" reinforcement learning mechanism with a "spinal-like" low-level locomotion control network. 
-Specifically, the high-level module (the Brain) models the dopamine-modulated learning mechanism of the mammalian basal ganglia, constructing a biologically plausible Actor-Critic architecture. 
-This module processes high-dimensional proprioceptive and environmental states to output continuous top-down modulatory signals. 
-The low-level module (the Spinal Cord) consists of Central Pattern Generators (CPGs) and proprioceptive reflex loops, which are responsible for translating these high-level commands into coordinated rhythmic joint/muscle activations. 
-During locomotion, the "Brain" dynamically modulates the intrinsic parameters of the CPGs to achieve specific task goals, while the "Spinal Cord" utilizes local closed-loop mechanisms, such as stretch reflexes, to provide millisecond-level bottom-up posture compensation against external disturbances. 
-Through the synergy of top-down cognitive learning and bottom-up reflex execution, our system effectively drives the robot to learn and exhibit highly robust continuous walking gaits.
+We study level-ground reference walking on a whole-body model. This setting lets us hold the environment and learning algorithm fixed while measuring the behavioral effects of the controller. We use the same training reward, online budget, seed list, and evaluation starts for both methods. We examine completion and progression, error across body regions, and the time course of particular joints. Contact-aligned analysis then tests whether a visible knee error follows from a shift in contact timing or survives when the records are aligned to actual foot loading.
 
-\subsection{Actor-Critic Learning Framework}
-
-\textbf{Ventral Tegmental Area And Substantia Nigra Pars Compacta.}
-In constructing the high-level policy network of our brain-inspired hierarchical motor control framework, the Critic network and its reinforcement learning update mechanism draw computational inspiration from the dopaminergic pathways of the mammalian ventral tegmental area (VTA) and substantia nigra pars compacta (SNpc).
-
-In biological nervous systems, the VTA and SNpc function as the central hubs for generating and broadcasting reinforcement signals. 
-Rather than processing a simple scalar reward, dopaminergic neurons in these regions integrate a vector of reward-related information originating from multiple neural pathways. 
-Specifically, the ventral striatum projects its value prediction of the current state to the VTA and SNpc. 
-These dopaminergic neurons then fuse this value prediction with actual reward signals to generate phasic bursts of neural activity, which correspond to the temporal-difference (TD) error.
-
-This biological computation is mathematically abstracted as the core update rule for our value network. 
-The TD error $\delta_{t-1}$, analogous to the phasic signal generated by the VTA/SNpc, is formally defined as:
-\begin{equation}
-    \delta_{t-1} = R_{t} + \gamma V(S_{t}) - V(S_{t-1})
-\end{equation}
-where $R_{t}$ denotes the reward feedback at the current time step, and $V(S_{t})$ represents the estimated state value.
-
-Just as dopaminergic neurons in the VTA and SNpc transmit dopamine signals globally through their extensive axonal trees—each axon forming approximately 500,000 synaptic connections—to the dorsal and ventral striatum to modulate cortico-striatal synaptic plasticity, our hierarchical control framework also utilizes this global error signal to synchronously guide action selection probabilities.
-It incorporates weight updates from higher-level policy and value networks. 
-This biomimetic feedback loop provides a solid foundation for addressing the problem of credit attribution in complex motor control processes, enabling the brain to efficiently generate and transmit downward regulatory instructions to lower-level executive mechanisms.
-
-\textbf{The Actor-Critic Learning Loop.}
-The integration of the Motor Cortex and VTA/SNpc establishes a bio-inspired closed-loop refinement mechanism, functionally equivalent to the Actor-Critic reinforcement learning architecture. 
-Within this hierarchical framework, the Motor Cortex (Actor) generates descending modulatory signals that regulate the rhythmic primitives of the spinal CPGs, thereby dictating the robot's interaction with the environment. 
-Simultaneously, the VTA/SNpc (Critic) monitors the resulting sensory consequences and metabolic costs to compute Reward Prediction Errors (RPEs). 
-These RPEs are broadcasted back to the Motor Cortex as dopaminergic teaching signals, facilitating the iterative optimization of the motor policy. 
-This continuous feedback loop ensures that the descending neural drive is autonomously tuned to maximize locomotion stability and energy efficiency, mirroring the neural plasticity observed in biological motor learning.
-
-\textbf{Motor cortex.}
-The motor cortex plays a pivotal role in the planning, selection, and execution of voluntary movements. 
-Unlike fixed-delay reflexes, voluntary movements governed by the motor cortex are purposeful, context-dependent, and involve the transformation of multi-modal sensory information into precise motor commands. 
-The motor assistance area can be divided into three main regions within the motor cortex, namely the primary motor cortex, the premotor area, and the motor assistance area.
-
-\paragraph{Primary Motor Cortex} The primary motor cortex (M1) is the most significant part of the motor cortex in the human cerebral cortex, located in the precentral gyrus. 
-It is also the most crucial component of the motor system, working in coordination with other brain motor regions to control human movements.
-In the context of a brain-inspired hierarchical motion control framework, M1 functions analogously to the low-level Actor network in an Actor-Critic architecture.
-Rather than operating as an isolated controller, M1 integrates descending motor signals into the ongoing rhythmic activity of the spinal cord's central pattern generators (CPGs), allowing for the fine-tuning of gait in response to environmental demands.
-In advanced reinforcement learning algorithms, such as Truncated Quantile Critics (TQC), this is akin to a low-level continuous control policy outputting residual actions that fine-tune a base rhythmic prior, allowing for the precise, adaptive execution of musculoskeletal joint patterns in response to environmental demands.
-
-\paragraph{Premotor Cortex} The premotor cortex (PMC), located anterior to the primary motor cortex, is responsible for various aspects of motor control, including motor preparation, spatial orientation, sensory guidance, and the regulation of proximal and trunk muscles. 
-From a machine learning perspective, the PMC acts as the system's exteroceptive perception module and feature encoder.
-It is crucial for planning movements guided by external sensory cues, particularly visual information. 
-For instance, it significantly contributes to visually guided gait adjustments, such as planning to step over obstacles. 
-A fundamental function of this area is sensorimotor transformation—converting global visual signals about an obstacle's location into the specific muscle signals required for precise limb placement.
-This process closely mirrors how a vision-based neural network backbone, such as a CNN or Vision Transformer ,maps high-dimensional environmental states into actionable lower-dimensional signals for a downstream planning algorithm.
-
-\paragraph{Premotor Cortex} The premotor cortex (PMC), located anterior to the primary motor cortex, is responsible for various aspects of motor control, including motor preparation, spatial orientation, sensory guidance, and the regulation of proximal and trunk muscles. 
-It is crucial for planning movements guided by external sensory cues, particularly visual information. 
-For instance, it significantly contributes to visually guided gait adjustments, such as planning to step over obstacles. 
-A fundamental function of this area is sensorimotor transformation—converting global visual signals about an obstacle's location into the specific muscle signals required for precise limb placement.
-
-\paragraph{Supplementary Motor Area} The supplementary motor area (SMA) is predominantly involved in the internal planning and organization of complex movement sequences. 
-It acts as a major interface for subcortical structures, specifically the basal ganglia, which influence cortical activity via connections to the SMA and premotor regions. 
-Through these pathways, the SMA facilitates the selection of appropriate motor patterns and the initiation of internally generated movements based on the animal's behavioral state.
-
-\subsection{Spinal Cord}
-The spinal cord is not merely a passive transmission cable for descending neural drive; it is a sophisticated autonomous controller capable of generating organized motor outputs. 
-In our hierarchical framework, the spinal cord is modeled as a low-level execution layer consisting of Central Pattern Generators (CPGs) and proprioceptive reflex loops.
-
-\textbf{Midbrain and Descending Modulation}
-Although the motor cortex generate high-level movement intentions and adaptive policies, these cognitive commands do not interact with the spinal cord in isolation.
-In the biological central nervous system, supraspinal structure particularly the midbrain locomotor region (MLR) and the brainstem reticular formatio serve as indispensable intermediary hubs. 
-Excitatory signals from the MLR are relayed indirectly to the spinal cord via neurons in the brainstem reticular formation, providing the final command signals to the spinal locomotor networks. 
-These descending pathways are essential for initiating locomotion, regulating stepping speed, and maintaining posture. 
-In our hierarchical computational framework, this neurobiological translation mechanism acts analogously to the output projection layer or decoder module of the Actor network. 
-The top-down modulatory commands representing the continuous action vector output by the policy functionally emulate this descending brainstem drive. 
-Rather than outputting raw joint torques, the network operates as a high-level manager policy within a Hierarchical Reinforcement Learning (HRL) paradigm, dynamically updating the intrinsic parameters of the underlying spinal CPGs. 
-
-\subsection{Locomotion Control Network.}
-\textbf{Central Pattern Generator.}
-The rhythmic feedforward signals are generated by a network of Hopf oscillators. 
-For the $i$-th oscillator, the state dynamics are defined by the following ordinary differential equations:
-\begin{equation}
-\begin{cases}
-    \dot{x}_i = \alpha (\mu_i - r_i^2) x_i - \omega_i y_i \\
-    \dot{y}_i = \alpha (\mu_i - r_i^2) y_i + \omega_i x_i
-\end{cases}
-\end{equation}
-where $r_i^2 = x_i^2 + y_i^2$ represents the squared amplitude of the oscillator. 
-The parameter $\alpha$ determines the convergence speed to the limit cycle. 
-The intrinsic amplitude $\mu_i$ and the angular frequency $\omega_i$ are dynamically modulated by the high-level Actor network to adapt to different terrain conditions. 
-Specifically, the Actor outputs modulation signals $\Delta \mu_i$ and $\Delta \omega_i$ at each high-level control step, such that $\mu_i = \mu_{base} + \Delta \mu_i$ and $\omega_i = \omega_{base} + \Delta \omega_i$.
-
-\textbf{Proprioception and Reflex Cycles.}
-To emulate the fast-response stretch reflexes in the biological spinal cord, we design local feedback loops based on proprioceptive sensory data. 
-In our musculoskeletal simulation framework, muscle spindles provide feedback regarding muscle length and contraction velocity. 
-The reflex-induced neural drive for the $j$-th muscle is formulated as a proportional-derivative (PD) feedback control:
-\begin{equation}
-    u_{reflex, j} = K_p (l_j - l_{j, 0}) + K_d v_j
-\end{equation}
-where $l_j$ and $v_j$ are the current length and velocity of the muscle, respectively, and $l_{j, 0}$ is the baseline length. 
-$K_p$ and $K_d$ denote the reflex feedback gains, simulating the synaptic weights of the sensory afferent pathways. 
-This low-latency local loop allows the agent to generate immediate compensatory responses to unpredictable perturbations without waiting for the high-level cortical processing.
-
-\textbf{Integrated Output.}
-The final motor command descends to the neuromuscular actuators as an integration of the feedforward rhythm from the CPGs and the feedback compensation from the reflex loops. 
-To ensure the generated signals represent valid biological muscle excitations (bounded between 0 and 1), the integrated drive is passed through a Sigmoid activation function $\sigma(\cdot)$:
-\begin{equation}
-    e_j = \sigma \left( \sum_{i} W_{ij}^{cpg} x_i + u_{reflex, j} + b_j \right)
-\end{equation}
-where $e_j$ is the final excitation signal applied to the $j$-th muscle unit, $W_{ij}^{cpg}$ is the projection weight matrix mapping the $i$-th CPG oscillator state $x_i$ to the $j$-th muscle, and $b_j$ is a baseline tonic excitation bias. 
-Through this integration, the spinal cord network achieves a balance between rhythmic walking progression and robust postural stability.
-
-\subsection{Biologically Plausible Actor-Critic Learning.} 
-
-\textbf{Dorsal Striatum and Policy Modulation.}
-The dorsal striatum corresponds to the Actor in our learning framework, responsible for action selection and executing the top-down modulation of the spinal CPG network. 
-We parameterize the Actor as a stochastic policy network $\pi_\theta(a_t|s_t)$ with weights $\theta$, representing the synaptic efficacies of the cortico-striatal pathways.
-
-The learning process of the Actor is strictly gated by the dopaminergic neuromodulation signal $\hat{A}_t$ calculated in Eq. (\ref{eq:advantage}). 
-Following the principles of Proximal Policy Optimization (PPO), the cortico-striatal synaptic update is achieved by maximizing the following surrogate objective function:
-\begin{equation}
-    L^{CLIP}(\theta) = \mathbb{E}_t \left[ \min(r_t(\theta)\hat{A}_t, \text{clip}(r_t(\theta), 1-\epsilon, 1+\epsilon)\hat{A}_t) \right]
-\end{equation}
-where $r_t(\theta) = \frac{\pi_\theta(a_t|s_t)}{\pi_{\theta_{old}}(a_t|s_t)}$ is the probability ratio of the action under the current and previous policies, and $\epsilon$ is a clipping hyperparameter. 
-
-From a neurobiological perspective, this update rule accurately reflects reward-modulated synaptic plasticity: when the neuromodulatory signal is positive ($\hat{A}_t > 0$), the synaptic weights $\theta$ are updated to increase the firing probability of the selected action; conversely, a negative signal ($\hat{A}_t < 0$) depresses the synapses. 
-The clipping mechanism ensures that the synaptic updates are gradual and stable, avoiding catastrophic forgetting of acquired motor skills.
-
-\textbf{Ventral Striatum and Dopaminergic Neuromodulation.}
-In the mammalian basal ganglia, the ventral striatum acts as a biological Critic, continuously evaluating the expected future rewards of the current state. 
-We model this value evaluation using a deep neural network $V_\phi(s_t)$ parameterized by $\phi$. 
-
-According to neurophysiological studies, the phasic firing of midbrain dopamine neurons encodes a Reward Prediction Error (RPE), which serves as a global neuromodulatory signal to guide synaptic plasticity. 
-In our framework, this dopaminergic RPE is mathematically formalized as the Temporal Difference (TD) error:
-\begin{equation}
-    \delta_t = r_t + \gamma V_\phi(s_{t+1}) - V_\phi(s_t)
-\end{equation}
-where $r_t$ is the instantaneous environmental reward, and $\gamma$ is the discount factor. 
-To account for delayed rewards and emulate the biological eligibility traces (as proposed in the hedonic neuron hypothesis), we extend the basic TD error to the Generalized Advantage Estimation (GAE):
-\begin{equation} \label{eq:advantage}
-    \hat{A}_t = \sum_{l=0}^{\infty} (\gamma \lambda)^l \delta_{t+l}
-\end{equation}
-Here, the advantage $\hat{A}_t$ acts as the integrated dopaminergic teaching signal, indicating whether the executed action was better or worse than the ventral striatum's expectation. 
-The Critic network is updated by minimizing the value loss $L^{VF}(\phi) = (V_\phi(s_t) - \hat{V}_t)^2$.
-
-\subsection{Biologically Plausible Actor-Critic Learning}
-
-In mammalian brains, motor skill acquisition is heavily regulated by the basal ganglia, where the dopaminergic pathways act as a global learning signal. 
-Inspired by this neurobiological evidence, we model the high-level cognitive policy using a biologically plausible Actor-Critic architecture based on Proximal Policy Optimization (PPO).
-
-\textbf{Ventral Striatum and Dopaminergic Neuromodulation.}
-Within our framework, the ventral striatum is modeled as the Critic network $V_\phi(s_t)$, parameterized by $\phi$. 
-Its primary function is to continuously evaluate the expected future return of the current sensory state $s_t$. 
-
-Neurophysiological studies suggest that the phasic firing of midbrain dopamine neurons—specifically those located in the ventral tegmental area (VTA) and the substantia nigra pars compacta (SNpc)—encodes and transmits a Reward Prediction Error (RPE). 
-In computational terms, this biological dopaminergic signal precisely corresponds to the Temporal Difference (TD) error:
-\begin{equation}
-    \delta_t = r_t + \gamma V_\phi(s_{t+1}) - V_\phi(s_t)
-\end{equation}
-where $r_t$ is the instantaneous task reward and $\gamma$ is the discount factor. 
-To account for delayed rewards and emulate the biological eligibility traces at the synaptic level, we integrate the TD error into the Generalized Advantage Estimation (GAE):
-\begin{equation} \label{eq:advantage}
-    \hat{A}_t = \sum_{l=0}^{\infty} (\gamma \lambda)^l \delta_{t+l}
-\end{equation}
-Here, the advantage $\hat{A}_t$ serves as the integrated dopaminergic neuromodulation signal, indicating whether the selected top-down modulation was better or worse than the ventral striatum's baseline expectation. 
-The Critic network learns by minimizing the mean squared value loss: $\mathcal{L}^{VF}(\phi) = \frac{1}{2} \hat{\mathbb{E}}_t \left[ || V_\phi(s_t) - \hat{V}_t ||^2 \right]$.
-
-\textbf{Dorsal Striatum and Synaptic Policy Update.}
-The dorsal striatum is responsible for action selection and is modeled as the Actor network $\pi_\theta(a_t|s_t)$ with synaptic weights $\theta$. 
-Unlike direct joint control, our Actor outputs the modulatory commands (i.e., $\Delta \mu$ and $\Delta \omega$) sent to the spinal CPG network.
-
-The learning process of the Actor is strictly gated by the dopaminergic signal $\hat{A}_t$ calculated in Eq. (\ref{eq:advantage}).
- We adopt the clipped surrogate objective function to update the cortico-striatal synaptic weights:
-\begin{equation} \label{eq:ppo_loss}
-    \mathcal{L}^{CLIP}(\theta) = \hat{\mathbb{E}}_t \left[ \min \left( \rho_t(\theta)\hat{A}_t, \text{clip}(\rho_t(\theta), 1-\epsilon, 1+\epsilon)\hat{A}_t \right) \right]
-\end{equation}
-where $\rho_t(\theta) = \frac{\pi_\theta(a_t|s_t)}{\pi_{\theta_{old}}(a_t|s_t)}$ denotes the probability ratio between the current and previous policies, and $\epsilon$ is the clipping hyperparameter. 
-
-From a neurobiological perspective, Eq. (\ref{eq:ppo_loss}) mathematically formulates reward-modulated spike-timing-dependent plasticity (R-STDP). 
-When the neuromodulatory signal is positive ($\hat{A}_t > 0$), the synaptic weights $\theta$ are updated to increase the firing probability of the selected modulation command; conversely, a negative dopamine signal depresses the synapses. 
-Furthermore, the clipping mechanism ($\epsilon$) inherently simulates synaptic homeostasis, ensuring that policy updates are gradual and stable, thereby preventing the catastrophic forgetting of already acquired walking gaits.
-
-\subsection{Reward Function Design}
-
-In continuous control reinforcement learning, the design of the reward function dictates the quality of the learned gait. 
-To guide the humanoid robot in acquiring a locomotion pattern that robustly tracks the target velocity while adhering to biomechanical principles of energy efficiency and stability, we formulate the single-step reward $r_t$ as a weighted linear combination of multiple terms:
-\begin{equation}
-    r_t = w_{vel} r_{vel} + w_{surv} r_{surv} + w_{ctrl} r_{ctrl} + w_{pos} r_{pos}
-\end{equation}
-where $w_{vel}, w_{surv}, w_{ctrl}$, and $w_{pos}$ represent the relative weights of each reward component. 
-The specific definitions and biomimetic motivations for each term are detailed below:
-
-\textbf{Task Velocity Reward.}
-To encourage the robot's trunk to move in the desired direction (e.g., the forward $x$-axis), we employ a squared exponential (Gaussian) kernel to evaluate the error between the current center-of-mass velocity $v_x$ and the command velocity $v_{cmd}$. Compared to a simple linear difference, this function provides smooth gradients and bounds the reward value strictly between 0 and 1:
-\begin{equation}
-    r_{vel} = \exp \left( - \frac{(v_x - v_{cmd})^2}{\sigma_v} \right)
-\end{equation}
-where $\sigma_v$ is a shape parameter that tunes the sensitivity of the velocity reward.
-
-\textbf{Survival Reward.}
-Preventing falls is the most fundamental requirement for bipedal locomotion. 
-As long as the robot does not trigger the termination condition at the current time step $t$ (i.e., the pelvis height $h_{pelvis}$ remains above a predefined fall threshold $h_{min}$), the system provides a constant reward to encourage the policy to maintain long-term balance:
-\begin{equation}
-    r_{surv} = 
-    \begin{cases} 
-      1, & \text{if } h_{pelvis} > h_{min} \\
-      0, & \text{otherwise}
-    \end{cases}
-\end{equation}
-
-\textbf{Energy and Control Penalty.}
-Biological motor control systems strictly adhere to the principle of minimal energy expenditure. 
-To prevent the neural network from outputting high-frequency jitter or excessively large ineffective control signals, we penalize the L2 norm of the modulatory action $\mathbf{a}_t$ output by the Actor network:
-\begin{equation}
-    r_{ctrl} = - ||\mathbf{a}_t||^2
-\end{equation}
-This penalty forces the high-level ``brain'' to fine-tune the ``spinal'' CPGs only when necessary, thereby fully exploiting the natural rhythm of the CPG network for highly energy-efficient locomotion.
-
-\textbf{Posture Penalty.}
-To prevent the agent from learning unnatural gaits with severe forward leaning or lateral tilting in pursuit of rapid forward progression, we penalize the postural error of the pelvis:
-\begin{equation}
-    r_{pos} = - \left( \theta_{roll}^2 + \theta_{pitch}^2 \right)
-\end{equation}
-where $\theta_{roll}$ and $\theta_{pitch}$ denote the roll and pitch angles of the pelvis, respectively. 
-This term effectively constrains the uprightness of the robot's upper body, making its gait more analogous to human upright walking.
-
-Furthermore, when a severe fall occurs (e.g., $h_{pelvis} \leq h_{min}$) or joint angles exceed safe physical limits, the current episode is immediately terminated. 
-This early termination strategy prevents the collection of invalid data and significantly improves the sample efficiency of the reinforcement learning process.
-
-\section{Experiments}
-This section aims to comprehensively evaluate the performance of the proposed brain-inspired hierarchical locomotion framework in a complex humanoid walking task. To validate both the effectiveness and the biological plausibility of our approach, the experiments are specifically designed to answer the following three core Research Questions (RQs):
+The study makes three contributions:
 
 \begin{itemize}
-    \item \textbf{RQ1 (Learning Efficiency and Kinematic Performance):} Compared to baseline deep reinforcement learning algorithms, does the proposed brain-inspired architecture significantly improve the sample efficiency and the ultimate kinematic performance of the agent?
-    \item \textbf{RQ2 (Ablation and Module Contributions):} What are the individual contributions of the specific biomimetic modules (i.e., the dopamine-modulated Actor-Critic mechanism and the spinal CPG-reflex loops) to the overall locomotion proficiency?
-    \item \textbf{RQ3 (Robustness against Perturbations):} Can the integration of bottom-up reflex mechanisms effectively enhance the postural stability and robustness of the system when subjected to unpredictable external dynamic perturbations?
+  \item A phase-conditioned action hierarchy that combines a learned coordination basis, bilateral rhythm commands, and local musculotendon feedback with an existing high-dimensional reinforcement learning algorithm.
+  \item A matched five-seed evaluation of direct and hierarchical control, including separate ablations of the rhythmic muscle correction and local muscle feedback, alongside comparisons of evaluation-time rhythm settings and an earlier two-seed synergy-only comparison.
+  \item A right-knee case analysis using actual foot contact, muscle activation, generalized forces, and targeted interventions to locate a limitation of the learned gait.
 \end{itemize}
 
-To systematically address these questions, Sections 4.1 and 4.2 first detail the simulation setup, evaluation metrics, and baselines. 
-Section 4.3 answers RQ1 through comparative performance analysis. 
-Section 4.4 addresses RQ2 via a comprehensive ablation study, and finally, Section 4.5 answers RQ3 by evaluating the framework's resilience against external force disturbances.
+\section{Related Work}
 
+\subsection{Direct learning in high-dimensional action spaces}
+Continuous-control algorithms use learned value functions to select actions from experience. CrossQ combines normalization and a low update-to-data ratio for off-policy learning \cite{bhatt2024crossq}. Qflex guides a flow through the native action space using value information and demonstrates whole-body musculoskeletal walking, running, and dance \cite{wei2026qflex}. The walking benchmark compares direct-action learning with further baselines drawn from both conventional and musculoskeletal reinforcement learning. Its principal learning metric is return. The present study uses the same family of walking environment and asks a narrower comparison question about the organization of the controller under a matched local protocol.
 
-\subsection{Experimental Setup}
+The difference matters for interpreting performance. If the learning algorithm, exploration schedule, reward, and action parameterization change together, a change in return cannot identify the source of the improvement. Training a direct Qflex comparator with the same reward and online budget gives a controlled test of the complete hierarchical package. The evaluation then separates forward speed, time-limit completion, and kinematic tracking so that the individual outcomes remain visible.
 
-\textbf{Simulation Environment.} To faithfully replicate the biomechanical complexities of human locomotion, all evaluations are conducted within the MyoSuite platform. 
-MyoSuite is an advanced musculoskeletal simulation framework powered by the MuJoCo physics engine, offering high-fidelity contact dynamics and physiologically accurate muscle-tendon unit (MTU) modeling. 
-Specifically, we utilize a bipedal musculoskeletal model (e.g., the \textit{myoLeg} environment), which comprises multiple lower-limb joints driven by numerous highly non-linear, uni-directional muscle actuators. 
-This severe actuation redundancy and complex muscle dynamics provide a challenging yet ideal testbed for evaluating the efficacy of our proposed brain-inspired control architecture.
+\subsection{Muscle synergies and structured motor representations}
+Zuo \emph{et al.} introduced the full-body model used here and investigated a low-dimensional representation for locomotion \cite{zuo2024self}. DynSyn builds synergies that reflect dynamical structure and adapts them to the task and state \cite{he2024dynsyn}. Both studies show why related muscles are useful units of control in overactuated models. Nonnegative factorization offers a complementary way to describe patterns shared across activation vectors \cite{lee1999parts}.
 
-\textbf{Task Configuration.} The primary task evaluated in our experiments is continuous forward walking on flat terrain. 
-The agent is required to robustly track a target command velocity ($v_{cmd}$) while maintaining postural balance and minimizing energy expenditure. 
-To mimic the hierarchical temporal dynamics of the biological central nervous system, the control framework operates at two distinct frequencies. 
-The high-level Actor-Critic policy (representing the basal ganglia) issues CPG modulation commands at a lower frequency of 30 Hz to ensure sufficient state accumulation. 
-Concurrently, the low-level CPG integration, proprioceptive reflex loops, and physics simulation run at 1000 Hz to ensure precise calculation of muscle dynamics and immediate bottom-up response to perturbations.
+We form a fixed decoder from a bank of direct-policy actions. Each nonnegative coefficient scales a pattern of simultaneous muscle excitation. The reference phase provides an expected coefficient and a local scale. The online policy learns deviations around these phase-specific values. This construction makes the source of the prior and the cost of generating it explicit. The same decoder is used across the online training seeds, which makes it possible to study variation in the learned policy while holding its action representation fixed.
 
-\textbf{Hyperparameters.} The brain-inspired Actor and Critic networks are both parameterized by Multi-Layer Perceptrons (MLPs). 
-The training process utilizes the Proximal Policy Optimization (PPO) algorithm. 
-All models, including the baselines, are trained across 5 different random seeds to ensure statistical significance and fair comparison. 
-The key hyperparameters used for the network architecture and reinforcement learning algorithm are summarized in Table \ref{tab:hyperparameters}.
+\subsection{Rhythmic control and sensory feedback}
+Measured muscle activity in human walking contains recurring temporal patterns \cite{ivanenko2004five}. CPG-RL uses learned commands to adjust oscillator amplitude and frequency in quadrupedal locomotion \cite{bellegarda2022cpg}, and Visual CPG-RL couples rhythm control with visual information \cite{bellegarda2024visual}. Work on terrain-aware locomotion illustrates how sensory information can be combined with planning and a lower-level controller \cite{gangapurwala2022rloc}. These studies motivate an interface in which learned actions adjust the timing and strength of rhythmic signals.
 
-\begin{table}[htbp]
+Experiments in human walking have found that foot-evoked responses depend on the stage of the gait cycle \cite{vanwezel1997reflex}. Reflex-based walking models also demonstrate how contact and sensory signals can organize support and swing \cite{geyer2010reflex}. Our base controller uses phase-indexed muscle lengths and velocities in a local feedback correction. Contact forces are used in the subsequent evaluation and intervention experiments. This separation allows the nominal tracking and the response to targeted changes to be tested on the same simulated body.
+
+Together these lines of work motivate a controlled question. With the same Qflex optimizer, training reward, and online budget, how does a command space organized around muscle synergies, bilateral rhythm, and local feedback change walking completion, speed, and joint tracking? The direct-action comparison measures the effect of adopting the complete control hierarchy. Removing each additive correction then tests its contribution within that hierarchy.
+
+\section{Method}
+
+\subsection{Problem and control hierarchy}
+We formulate walking as one continuous-control decision process. The high-level policy selects coordinated muscle and rhythm commands, and the low-level controller converts them into muscle excitations at each environment step. Let \(s_t=(x_t,\theta_{r,t},\theta_{l,t},\tau_t)\) be the augmented state, where \(x_t\) denotes the simulator state, \(\theta_{r,t}\) and \(\theta_{l,t}\) are the two oscillator phases, and \(\tau_t\) carries the episode clock and reference offset. Each control step spans \(\Delta t=0.02\)~s. The policy maximizes the discounted task return
+\begin{equation}
+ J(\theta)=\mathbb E_{\pi_\theta}\left[\sum_{t\geq0}\gamma^t r_t\right].
+ \label{eq:task}
+\end{equation}
+Here \(r_t\) is the environment reward and \(\gamma\) is the discount factor. The simulator exposes 3,148 observation values and 700 normalized muscle control channels. Direct Qflex uses these muscle channels as its action representation. In the hierarchical formulation,
+\begin{align}
+  \tilde o_t &=
+  [o_t,\sin\theta_{r,t},\cos\theta_{r,t},
+          \sin\theta_{l,t},\cos\theta_{l,t}], \notag\\
+  u_t &= [u_{s,t},u_{A,r,t},u_{f,r,t},u_{A,l,t},u_{f,l,t}]
+     \sim \pi_\theta(\,\cdot\mid\tilde o_t),\label{eq:policy}\\
+  a_t &= \mathcal{G}(x_t,\theta_{r,t},\theta_{l,t},u_t),\label{eq:map}\\
+  s_{t+1} &\sim P_{\mathcal G}(\,\cdot\mid s_t,u_t).\notag
+\end{align}
+Here, \(u_{s,t}\in[-1,1]^{256}\) adjusts the synergy coefficients, and the final four bounded commands adjust the leg oscillators. The policy receives 3,152 observation values in total. The controller \(\mathcal G\) combines the fixed decoder, rhythmic signals mapped through muscle moment arms, and local feedback to supply all 700 excitations. The transition \(P_{\mathcal G}\) consists of the simulator step under \(a_t\), the oscillator phase update, and the reference clock advance. Qflex learns \(\pi_\theta\) from the resulting environment reward. Fig.~\ref{fig:architecture} shows the offline construction and the online feedback and learning paths.
+
+\begin{figure*}[!t]
 \centering
-\caption{Hyperparameters for the Brain-Inspired RL Framework}
-\label{tab:hyperparameters}
-\begin{tabular}{@{}ll@{}}
+\includegraphics[width=0.98\textwidth]{figures/architecture.pdf}
+\caption{Training and control architecture. A direct Qflex checkpoint provides demonstrations for the offline factorization and phase template. During online training the policy acts in the 260-dimensional command space. The fixed step-level mapping produces muscle excitations, the simulator returns the next observation and reward, and Qflex updates its critic and policy using replay.}
+\label{fig:architecture}
+\end{figure*}
+
+The hierarchy changes the action space that Qflex explores. A single coefficient can change several muscle excitations together, while phase and amplitude commands organize changes across the two legs. Local muscle feedback responds to deviations within that step. The resulting policy searches over 260 commands. Its ability to vary individual excitations depends on the learned synergy directions and the available rhythmic and sensory corrections, which can limit independent adjustment at a particular joint.
+
+\subsection{Learning the phase-conditioned coordination prior}
+The prior is fitted from a direct Qflex policy trained from random initialization for 20 million environment steps with seed 100 and the default Walk reward. We sample 20 deterministic episodes using evaluation seed 0. Let \(X\in[0,1]^{N\times700}\) collect the 5,744 resulting excitation vectors after the policy outputs have been mapped to the physical range. We split by episode. The first 16 episodes contribute 4,542 training samples, and the last four contribute 1,202 held-out samples.
+
+We fit a nonnegative factorization with \(K=256\) components by alternating coordinate descent on the objective
+\begin{equation}
+ \min_{C\geq0,D\geq0}\|X_{\mathrm{fit}}-CD\|_F^2,
+ \qquad D\in\mathbb R_{\geq0}^{K\times700}.
+ \label{eq:nmf}
+\end{equation}
+The component rows of \(D\) encode muscle excitation patterns. The fitting uses coordinate descent, \texttt{nndsvdar} initialization, tolerance \(10^{-3}\), a cap of 1,000 iterations, and random state 0. We infer coefficients for recorded actions with the fixed decoder and use the training episodes to construct a phase template. Holding out complete episodes keeps samples from one stride sequence together.
+
+Let \(\varphi_i\in[0,1)\) be the reference phase of sample \(i\). For \(B=64\) bins, assign \(i\) to \(b_i=\lfloor B\varphi_i\rfloor\). In each bin and coefficient dimension \(k\), compute
+\begin{align}
+  c_{bk}&=\operatorname{mean}_{i:b_i=b} C_{ik},\notag\\
+  s_{bk}&=\max\{10^{-6},
+       \operatorname{quantile}_{0.99,i:b_i=b}|C_{ik}-c_{bk}|\}.
+  \label{eq:phase_template}
+\end{align}
+The controller interpolates \(c(\psi)\) and \(s(\psi)\) linearly between neighboring bins, wrapping from the last bin to the first. Using an interpolated template keeps phase changes from causing discontinuous steps in the nominal excitation. The online policy uses the template as a state-dependent origin for its coefficient adjustments:
+\begin{equation}
+ a_{\mathrm{syn},t} =
+ \left[c(\psi_t)+0.5\,s(\psi_t)\odot u_{s,t}\right]_+ D .
+ \label{eq:synergy}
+\end{equation}
+The nonnegative part \([\,\cdot\,]_+\) acts componentwise. At fixed phase, away from the rectification and excitation limits, variation from \(u_{s,t}\) lies in the row space of \(D\) and has rank at most \(K\). This property gives coordinated exploration at the price of restricting which excitations the synergy channel can express locally. Rhythm and feedback introduce further state-dependent corrections. The resulting map changes with the gait phase, although the decoder itself stays fixed.
+
+For provenance, training and evaluation use the archived decoder that was present in the original training runs. Re-extracting the seed-100 rollout data reproduces the original action and phase arrays exactly. Refitting the decoder yields a maximum component difference of \(1.53\times10^{-5}\). We use the archived artifact in the reported runs. Its reconstruction is a check of the engineering prior, and the patterns remain descriptors of simulated policies.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.89\textwidth]{figures/fusion.pdf}
+\caption{Step-level excitation fusion. The synergy branch adjusts a phase-conditioned coefficient vector, the rhythm branch projects six joint signals through model moment arms, and the feedback branch uses measured musculotendon deviations. The simulator receives the bounded sum.}
+\label{fig:fusion}
+\end{figure*}
+
+\subsection{Bilateral rhythm and mapping through anatomy}
+Each leg \(\ell\in\{r,l\}\) carries an oscillator phase \(\theta_{\ell,t}\). Let \(T\) be the reference cycle duration, \(\omega_0=2\pi/T\), and \(\delta_{\mathrm{hip},\ell}\) the phase offsets derived from the reference hip trajectories. The oscillator state is initialized at the corresponding reference phase in the reset state. For normalized policy commands \(u_{A,\ell,t}\) and \(u_{f,\ell,t}\), we use
+\begin{align}
+ A_{\ell,t} &= 1+0.5u_{A,\ell,t},&
+ f_{\ell,t} &= 1+0.2u_{f,\ell,t}, \label{eq:gains}\\
+ \theta_{\ell,t+1}&=\theta_{\ell,t}+\Delta t\,\omega_0 f_{\ell,t}. \label{eq:phase}
+\end{align}
+The shared template phase \(\psi_t\) is the mean of the two oscillator phases after removing their hip offsets, divided by \(2\pi\) and taken modulo one. The decoder and sensory reference both use this phase. Separate oscillator phases retain the identity of each limb even though the coefficient template has a single cycle index.
+
+For the six hip, knee, and ankle channels \(j\), let \(\delta_j\) be the phase angle of the first harmonic of the corresponding reference joint curve. If \(j\) belongs to leg \(\ell\), its rhythmic signal is
+\begin{equation}
+ z_{j,t}=A_{\ell,t}\cos(\theta_{\ell,t}+\delta_j-\delta_{\mathrm{hip},\ell}).
+\end{equation}
+At the reference pose, the normalized moment-arm matrix \(M\) maps these joint-space signals to muscle excitations. The implementation scales each joint's moment-arm row by its largest absolute entry and then scales each muscle column by its sum of absolute entries, with lower bounds on the normalizers. We use \(a_{\mathrm{cpg},t}=0.05z_t M\). This maps rhythm according to how muscles act on specific joints in the model. The fixed mapping uses the reference pose and does not update its moment arms across the stride.
+
+The full policy learns two amplitudes and two frequency scales. At evaluation, we compare the same hierarchy with both scales fixed to one, and either retain the independent amplitudes or apply their mean to both legs. Fixed frequencies retain the initial phase offset. Averaged amplitudes still vary with the current state through the policy. These evaluation choices change the applied rhythm commands without retraining the checkpoint.
+
+\subsection{Local proprioceptive correction and excitation fusion}
+Let \(\ell_t,\dot\ell_t\in\mathbb R^{700}\) denote musculotendon length and length velocity. For each muscle, the reference pair \((\ell^*(\psi),\dot\ell^*(\psi))\) is obtained from kinematic reference samples in the same model. Values are interpolated cyclically. Write \(L\) for the model's actuator length span with a minimum of \(10^{-3}\), and let division by \(L\) be componentwise. The correction is
+\begin{align}
+ e_{\ell,t}&=(\ell_t-\ell^*(\psi_t))/L,\notag\\
+ e_{\dot\ell,t}&=T(\dot\ell_t-\dot\ell^*(\psi_t))/L,\notag\\
+ a_{\mathrm{fb},t}&=0.01\operatorname{clip}_{[-1,1]}
+        (0.7e_{\ell,t}+0.1e_{\dot\ell,t}), \label{eq:feedback}\\
+ a_t&=\operatorname{clip}_{[0,1]}(
+       a_{\mathrm{syn},t}+a_{\mathrm{cpg},t}+a_{\mathrm{fb},t}).
+ \label{eq:fusion}
+\end{align}
+Fig.~\ref{fig:fusion} separates the three branches. The sensory term changes muscle excitation in response to deviations at the current controller phase. Its gain and clipping bound the size of the immediate correction. The final saturation respects the actuator input range and can attenuate corrections on already saturated muscles. The controller therefore does not translate a change in requested excitation into a prescribed torque. Muscle activation dynamics, force-length and force-velocity behavior, transmission moment arms, and contact all intervene.
+
+This distinction guides the diagnostics. A reduced command can lower a component of actuator torque while the resulting motion stays almost identical, for example if the joint remains close to an active constraint. We therefore monitor the applied excitation, the resulting net muscle torque, and external or constraint reactions when interpreting interventions.
+
+\subsection{Reinforcement learning and reward}
+We use Qflex for the online optimization \cite{wei2026qflex}. For the hierarchical controller the replay buffer records the policy-space command \(u_t\), the augmented observation, the environment reward, the next augmented observation, and the termination flag. Qflex uses a critic in that command space to guide flow-based policy improvement. The decoder, oscillator equations, and feedback rules operate inside the environment's action mapping. Storing commands in replay is consistent with learning the value of choices made at the policy interface. The direct controller uses the same Qflex update with its native observation and 700-dimensional action.
+
+Let \(q,\dot q\) denote generalized position and velocity, \(v_{xy}\) the environment's planar center-of-mass velocity estimate, \(\eta\) the simulated muscle activation state, and \(h\in\{0,1\}\) the health indicator. With joint index set \(\mathcal J\) and reference values marked by \(*\), the implemented reward is
+\begin{align}
+ r_t &= 100h-50\|(q-q^*)_{\mathcal J}\|_2^2
+          -0.1\|\dot q-\dot q^*\|_2 \notag\\
+     &\phantom{={}}-\|\eta\|_2/700
+          -w_{\mathrm{vel}}\|v_{xy}-(1.25,0)\|_2^2 .
+ \label{eq:reward}
+\end{align}
+The position penalty covers 37 active joint coordinates. The velocity penalty uses all 85 generalized velocities. The code samples the reference immediately before the simulation step and evaluates both errors after that step. Both methods train with \(w_{\mathrm{vel}}=15\) in the main comparison. We use \(w_{\mathrm{vel}}=5\) to score reported evaluation returns for both methods. The prior and the earlier module experiments use the default training weight \(w_{\mathrm{vel}}=5\). The reward used here is the one implemented in the Walk environment.
+
+\section{Experiments}
+
+\subsection{Protocol and questions}
+The experiments address four questions. First, does the full hierarchy change walking outcomes at a matched online budget? Second, which body regions and gait stages account for the change in tracking? Third, what do the rhythm and feedback comparisons reveal about the contribution of individual settings and combinations of modules? Finally, can adjustments to muscle excitation recover right-knee flexion in loaded stance?
+
+Both controllers use the full-body MS-Human-700 model with 700 actuators for level-ground walking. The target speed is \(1.25\,\mathrm{m/s}\). Training seeds are 100--104. Each policy receives five million online environment steps, using 16 environments on four workers, a 500,000-transition replay capacity, a 30,000-step warm-up, and networks with three layers of width 1,024. The Qflex actor and critic optimizers use a fixed learning rate of \(3\times10^{-4}\) in this implementation. The hierarchical policies all share the fixed decoder. Its 20-million-step prior cost is counted separately from the five-million-step online cost of a student policy. Direct Qflex starts its compared policy from random initialization and does not require this prior.
+
+For deterministic evaluation we use 40 initial states per trained checkpoint, 20 from each of evaluation seeds 0 and 42. All policies use the same initial-state sequence, including reference phases. An episode completes at the six-second time limit (301 control steps in the recorded evaluations). We report mean forward speed, reward, and active-joint angle error. For a single episode with \(L\) steps the tracking metric is
+\begin{equation}
+ E_q=\frac{1}{L}\sum_{t=1}^{L}
+      \sqrt{\frac{1}{|\mathcal J|}\sum_{j\in\mathcal J}(q_{t,j}-q^*_{t,j})^2}.
+ \label{eq:tracking_metric}
+\end{equation}
+Regional errors use the corresponding subset of joints. Figures showing a particular joint over a gait cycle use separately sampled, same-time reference positions. Reported means are calculated within seeds and then averaged across seeds. The 200 rollouts per condition represent five training runs, with repeated evaluation starts used for pairing. Time-limit completion is a descriptive count.
+
+\begin{table*}[!t]
+\centering
+\caption{Method comparison and evidence available for whole-body walking. The two protocols address different comparison questions. The published result column refers to the Qflex study \cite{wei2026qflex}.}
+\label{tab:comparison_scope}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.16\textwidth}
+                  >{\raggedright\arraybackslash}p{0.27\textwidth}
+                  >{\raggedright\arraybackslash}p{0.23\textwidth}
+                  >{\raggedright\arraybackslash}p{0.27\textwidth}@{}}
 \toprule
-\textbf{Hyperparameter} & \textbf{Value} \\ \midrule
-Actor Network Architecture & MLP [256, 256] \\
-Critic Network Architecture & MLP [256, 256] \\
-Activation Function & Tanh \\
-Optimizer & Adam \\
-Learning Rate & $3 \times 10^{-4}$ \\
-Discount Factor ($\gamma$) & 0.99 \\
-GAE Parameter ($\lambda$) & 0.95 \\
-PPO Clip Range ($\epsilon$) & 0.2 \\
-Value Loss Coefficient & 0.5 \\
-Entropy Coefficient & 0.01 \\
-Batch Size & 4096 \\
-High-level Control Frequency & 30 Hz \\
-Low-level Simulation Frequency & 1000 Hz \\ \bottomrule
+Method & Control or exploration organization & Published MS-Human-700 Walk result & Matched 5M comparison in this study \\
+\midrule
+Direct Qflex \cite{wei2026qflex} & Value-guided action flow over individual muscle excitations & Five-run return curve in Fig.~3(a) & Trained here with 700 outputs and evaluated on paired starts \\
+CrossQ \cite{bhatt2024crossq} & Gaussian policy with batch-normalized critics & Included in Fig.~3(a) & Trained here with 700 outputs and evaluated on paired starts \\
+SAC & Entropy-regularized actor--critic & Included in Fig.~3(a) & Published comparison only \\
+DynSyn \cite{he2024dynsyn} & State-dependent coordination derived from actuator dynamics & Included in Fig.~3(a) & Published comparison only \\
+Lattice and DEP-RL & Structured exploration alternatives & Included in Fig.~3(a) & Published comparison only \\
+Synergy+CPG & Phase-conditioned fixed synergy prior, rhythmic corrections, and muscle feedback & Present study & Trained here with 260 outputs and evaluated on paired starts \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Comparison with published approaches}
+Table~\ref{tab:comparison_scope} relates our method to the published Walk benchmark. The original Qflex study compares six methods using five independent learning runs \cite{wei2026qflex}. Its return curves answer how the authors' implementations learned under that benchmark. We evaluate a different quantity in the local comparison: the change in walking behavior when direct Qflex and the complete step-level controller are trained with matched rewards and the same local online budget.
+
+Our direct-action comparators are local Qflex and CrossQ implementations trained under the 5M protocol above. In the same 700-output environment, CrossQ reached the time limit in 12 of 200 trials, compared with 198 for direct Qflex (Table~\ref{tab:main}). Its completion counts by training seed were 4, 0, 0, 1, and 7 out of 40. These measurements describe the local training budget and hyperparameters. Published learning curves provide context for the other baseline families.
+
+CrossQ's lower return in this comparison coincides with both shorter episodes and larger tracking errors. Its episodes lasted 224 control steps on average, compared with 300 for direct Qflex, and its mean active-joint error was 0.1665 versus 0.1074~rad. Shorter episodes accumulate fewer healthy-step rewards. Mean position penalties were also larger for CrossQ over the episodes it completed or terminated early. These measurements identify the reward terms behind the observed difference within the tested protocol.
+
+The matched baseline controls for the Qflex algorithm, environment, training weight, online steps, and initialization distribution across seeds. The comparison varies the complete controller: the policy observation and action representations, the use of prior data, and the evaluation-time rhythm settings. The fixed prior is one of the resources consumed by the hierarchy. Consequently the matched result supports conclusions about behavior at a fixed online budget and cannot establish lower total learning cost.
+
+\subsection{Five-seed performance}
+\begin{table}[!t]
+\centering
+\caption{Matched 5M Walk evaluation. Each row includes five training seeds and 200 trials. Hierarchical policies use reference frequencies. The last two rows use averaged amplitudes and were retrained with one correction disabled.}
+\label{tab:main}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Controller & Limit & Speed & Error & Return \\
+ & (episodes) & (m/s) & (rad) & \\
+\midrule
+Direct Qflex & 198/200 & 0.996 & 0.1074 & 22,774 \\
+Direct CrossQ & 12/200 & 0.703 & 0.1665 & 9,738 \\
+\midrule
+Independent amplitudes & 190/200 & 0.931 & 0.0992 & 23,816 \\
+Averaged amplitudes & 199/200 & 0.932 & 0.0989 & 23,919 \\
+CPG correction off & 186/200 & 0.898 & 0.0992 & 23,635 \\
+Muscle feedback off & 186/200 & 0.913 & 0.1028 & 22,821 \\
+\bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Baselines and Evaluation Metrics}
-
-\textbf{Baselines.} To rigorously validate the efficacy of the proposed brain-inspired hierarchical control framework, we benchmark it against two state-of-the-art deep reinforcement learning algorithms widely utilized in continuous biomechanical control:
-\begin{itemize}
-    \item \textbf{PPO (Proximal Policy Optimization):} A leading on-policy algorithm representing the conventional end-to-end control paradigm, directly mapping states to high-dimensional muscle excitations.
-    \item \textbf{SAC (Soft Actor-Critic):} An off-policy algorithm based on the maximum entropy framework, renowned for its sample efficiency and robust exploration capabilities.
-\end{itemize}
-To ensure a fair and equitable comparison, these baseline algorithms directly output muscle excitation commands and are deprived of the CPG-specific internal phase observations used in our framework. 
-All algorithms are trained and evaluated using standardized benchmarking scripts under identical MyoSuite simulation environments and hardware configurations across multiple random seeds.
-
-\textbf{Evaluation Metrics.} Conventional RL benchmarks predominantly rely on return scores, which are insufficient to capture the biomechanical intricacies of humanoid locomotion. 
-Therefore, we introduce a comprehensive suite of multi-dimensional evaluation metrics:
-\begin{enumerate}
-    \item \textbf{Cumulative Reward:} The total reward accumulated by the agent within a single episode, serving as a primary indicator of learning efficiency and overall task proficiency.
-    \item \textbf{Survival Time:} The duration (in seconds) the robot sustains locomotion before triggering a fall termination condition. 
-    This metric directly reflects the postural balance and robustness of the learned policy.
-    \item \textbf{Velocity Tracking Error:} Calculated as the Root Mean Square Error (RMSE) between the actual forward center-of-mass velocity $v_x$ and the target command velocity $v_{cmd}$. 
-    A lower error indicates superior maneuverability and gait controllability.
-    \item \textbf{Cost of Transport (CoT):} A standardized gold-standard metric in biomechanics used to quantify the energetic efficiency of locomotion. 
-    In our musculoskeletal simulation, it is approximated as the total squared muscle activations normalized by the robot's weight and the distance traveled:
-    \begin{equation}
-        CoT = \frac{\sum_{t} \sum_{j} e_{j,t}^2}{M \cdot g \cdot d}
-    \end{equation}
-    where $e_{j,t}$ is the excitation of the $j$-th muscle at time step $t$, $M$ is the total mass of the robot model, $g$ is the gravitational acceleration, and $d$ is the total distance traversed. A lower CoT signifies a more energy-efficient and biologically natural walking gait.
-\end{enumerate}
-
-\subsection{Comparative Analysis and Main Results}
-\label{sec:main_results}
-
-To address RQ1, we comprehensively evaluate our proposed brain-inspired framework against the baseline PPO and SAC algorithms in the continuous forward walking task. The empirical results demonstrate the overwhelming superiority of the hierarchical architecture in high-dimensional musculoskeletal control.
-
-\subsubsection{Learning Efficiency and Convergence}
-Figure \ref{fig:learning_curve} illustrates the learning curves of all algorithms across 5 independent random seeds. 
-The solid lines represent the mean episodic return, while the shaded regions denote the standard deviation. 
-It is clearly observable that the conventional end-to-end PPO and SAC algorithms suffer from poor sample efficiency and high variance, frequently converging to sub-optimal local minima. 
-This struggle is primarily attributed to the daunting exploration challenge within the highly non-linear, high-dimensional muscle excitation space.
-
-In stark contrast, our proposed brain-inspired framework (Ours) exhibits a rapid performance surge in the early training phase (around $1 \times 10^6$ timesteps), converging faster and achieving a significantly higher and more stable final return. 
-This exceptional sample efficiency fundamentally stems from the structural prior provided by the spinal CPG network. 
-Instead of learning muscle activations from scratch, the high-level Actor modulates a low-dimensional parameter space ($\Delta \mu, \Delta \omega$) of the inherent rhythmic generators, thereby drastically truncating the unconstrained exploration space.
-
-% Insert your learning curve figure here
-\begin{figure}[htbp]
-    \centering
-    % \includegraphics[width=0.9\linewidth]{figures/learning_curve.pdf}
-    \caption{Learning curves for the continuous walking task. Solid lines indicate the mean episodic rewards averaged over 5 random seeds, with shaded areas representing the standard deviation.}
-    \label{fig:learning_curve}
-\end{figure}
-
-\subsubsection{Kinematic Performance and Gait Naturalness}
-Beyond numerical rewards, the physical plausibility of the emergent gaits is of paramount importance. 
-Figure \ref{fig:snapshots} presents sequential snapshots of the simulated musculoskeletal robot over a complete gait cycle. 
-While the SAC baseline manages to propel the robot forward, its gait is characterized by severe asymmetry, stiff knee joints, and excessive torso oscillation. 
-Conversely, the model regulated by our hierarchical neuromodulation and reflexes exhibits a highly natural walking rhythm closely resembling human locomotion, featuring smooth swing phases and robust stance phases.
-
-Furthermore, Figure \ref{fig:kinematics} plots the temporal evolution of crucial joint angles (e.g., left and right hip/knee). 
-The trajectories generated by our framework demonstrate perfect periodicity and bilateral symmetry, completely devoid of the high-frequency chattering pervasive in the baseline policies. 
-This spatiotemporal coordination not only minimizes the velocity tracking error but also drastically reduces parasitic muscle work. 
-Consequently, the overall Cost of Transport (CoT) of our system is reduced by 34\% compared to the best-performing baseline. 
-These results substantiate the immense potential of the brain-inspired architecture in fostering energy-efficient and biomimetic locomotion.
-
-% Insert your snapshots and kinematics figure here
-\begin{figure*}[htbp]
-    \centering
-    % \includegraphics[width=\textwidth]{figures/gait_analysis.pdf}
-    \caption{(Top) Sequential snapshots comparing one full gait cycle of our framework versus the baseline. 
-    (Bottom) Temporal evolution of key lower-limb joint angles, highlighting the smooth, periodic, and symmetric trajectories generated by our method.}
-    \label{fig:snapshots}
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.91\textwidth]{figures/paired_main.pdf}
+\caption{Paired 5M results. Top: direct Qflex and the complete hierarchy. Bottom: independently trained branch ablations and the same complete hierarchy. Each line follows one training seed across conditions. Each point summarizes 40 paired evaluation starts. The completion axes have different ranges.}
+\label{fig:main_paired}
 \end{figure*}
 
-\subsection{Robustness to External Disturbances}
-\label{sec:robustness}
+Table~\ref{tab:main} compares direct Qflex and both evaluated amplitude settings. With averaged amplitudes the hierarchy reduces overall error by 7.9\% and increases scored return by approximately 5\%. Direct Qflex is faster by \(0.064\,\mathrm{m/s}\). Both systems complete at least 198 of 200 episodes with their main settings. Fig.~\ref{fig:main_paired} shows that the hierarchy has lower active-joint error in four of five seeds, and direct Qflex is faster in four of five. Across the seed means the standard deviation of speed is \(0.045\,\mathrm{m/s}\) for direct Qflex and \(0.017\,\mathrm{m/s}\) for the hierarchy. The standard deviations of joint error are 0.0069 and 0.0028~rad. The smaller observed variability is descriptive given the five independent training seeds.
 
-To address RQ3 and validate the superiority of the neuro-inspired proprioceptive reflex mechanism in rejecting unexpected physical perturbations, we conducted a series of external push-recovery experiments.
+The position-tracking term accounts for about 1,027 points of the 1,145-point mean return gain. This term improves despite the drop in forward speed. Table~\ref{tab:anatomy} and the contact-phase analysis below show where that tracking improvement is expressed and which joints retain errors.
 
-In complex, unstructured environments, bipedal robots are highly susceptible to unpredictable external forces. 
-Conventional end-to-end RL controllers rely exclusively on high-level neural networks for global state evaluation and decision-making. 
-However, this centralized paradigm inherently suffers from cognitive latency, rendering the system vulnerable to split-second dynamic perturbations. 
-Drawing inspiration from neuroscience, mammals mitigate such risks by relying on monosynaptic or polysynaptic stretch reflexes within the spinal cord, which provide powerful, low-latency localized posture compensation.
+The within-checkpoint amplitude comparison isolates one evaluation-time decision. With both frequencies held to the reference value, tying the amplitudes improves completion from 190 to 199 episodes, while average speed changes by about \(0.001\,\mathrm{m/s}\). A subset of these policies and evaluation starts was used to explore amplitude averaging. The paired counts describe performance on the tested starts. New evaluation starts would test generalization of the selected rule.
 
-\textbf{Experimental Protocol:} Once the robot achieves a steady-state walking gait (at $t = 5.0$ s), we inject an impulsive external force directly into the center of mass (CoM) of the pelvis for a duration of 0.1 seconds. 
-The magnitude of the force is uniformly sampled from $[150 \text{ N}, 300 \text{ N}]$, with directions spanning forward, backward, and lateral axes.
+\subsection{Regional tracking and phase-aligned kinematics}
+\begin{table}[!t]
+\centering
+\caption{Regional tracking and selected joint-cycle errors in radians. Regional errors use the full paired evaluation. Joint-cycle errors use one complete reference cycle per paired trial after 2~s.}
+\label{tab:anatomy}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Observation & Direct Qflex & Synergy+CPG \\
+\midrule
+All 37 active joints & 0.1074 & 0.0989 \\
+Torso & 0.0679 & 0.0475 \\
+Arms & 0.1037 & 0.0866 \\
+Legs & 0.1259 & 0.1275 \\
+\midrule
+Left hip flexion & 0.103 & 0.082 \\
+Right hip flexion & 0.097 & 0.111 \\
+Left knee angle & 0.145 & 0.147 \\
+Right knee angle & 0.152 & 0.202 \\
+Left ankle angle & 0.115 & 0.125 \\
+Right ankle angle & 0.126 & 0.111 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\textbf{Results and Analysis:} As illustrated in the CoM phase portrait in Figure \ref{fig:robustness}, when subjected to a 200 N lateral impact, the baseline algorithms (including the variant w/o CPG \& Reflexes) fail to recover. 
-Their CoM trajectories rapidly diverge, leading to a catastrophic fall within 0.8 seconds post-impact. 
-This failure occurs because the low-frequency high-level policy network (e.g., 30 Hz) cannot generate sufficiently dense compensatory commands within the critical window of instability.
+The aggregate error pools joints with distinct functions. Table~\ref{tab:anatomy} shows that much of the measured gain comes from the torso and arms. The torso error decreases from 0.0679 to 0.0475~rad, and arm error decreases from 0.1037 to 0.0866~rad. Leg error changes from 0.1259 to 0.1275~rad. This regional comparison qualifies what can be concluded from the overall error. In particular, a lower pooled error and a similar completion count can coexist with a less faithful lower-limb motion.
 
-In stark contrast, our complete brain-inspired framework exhibits exceptional disturbance rejection capabilities. 
-At the exact moment of impact, the severe, anomalous deviations in muscle lengths and velocities immediately trigger the high-frequency (1000 Hz) local reflex loops. 
-This biomimetic mechanism generates an instantaneous and substantial counter-acting muscle excitation drive, completely bypassing the high-level cortical processing delay. 
-After a brief period of postural deviation, the robot effortlessly converges its CoM trajectory back into the stable limit cycle within merely two gait cycles. 
-These findings compellingly substantiate that integrating ultra-low-latency spinal reflex mechanisms into DRL frameworks is a pivotal step toward achieving extreme dynamic robustness in high-dimensional bipedal locomotion.
+The reference also limits how leg error can be interpreted. Both metatarsophalangeal (toe-base) target angles are zero throughout the supplied Walk sequence. In the 200 main evaluations of the complete hierarchy, these two coordinates together account for about 1,011 of the 5,628 position-penalty points per episode. In a separate replay of four starts per seed, we identified complete strides after the first second using ipsilateral foot loading at 30~N and divided each stance interval into thirds. For the left toe, 66\% of its penalty occurred in swing. For the right toe, 43\% occurred in the final third of stance. The same phases ranked highest at thresholds of 20 and 40~N. These penalties measure deviation from a constant target. Interpreting them as errors in human toe motion would require an independently measured toe trajectory.
 
-% Placeholder for robustness figure
-\begin{figure}[htbp]
-    \centering
-    % \includegraphics[width=\linewidth]{figures/robustness_com.pdf}
-    \caption{Center of Mass (CoM) phase portrait under a 200 N sudden impact. The red trajectory (Ours) successfully absorbs the kinetic energy and converges back to the stable limit cycle, whereas the grey trajectory (Baseline) diverges completely, resulting in a fall.}
-    \label{fig:robustness}
-\end{figure}
+For the joint-cycle study, the same first four starting states from evaluation seed 0 are repeated for each seed pair. We record the first complete 1.14-s reference cycle beginning after two seconds. The two controllers provide all 20 paired cycles. We interpolate the simulated and reference joint angles sampled at the same time to a common phase grid. The displayed curve averages within each seed first. The vertical spread shows seed variation.
 
+Fig.~\ref{fig:jointcycles} shows that the left hip and right ankle of the hierarchical controller track the reference more closely in the examined cycles. The right knee has the largest loss among the six coordinates in this comparison. The knee stays near extension through much of the region in which the reference briefly flexes. Since reference alignment can mix timing errors with differences in joint behavior, the next analysis also aligns each rollout to its own contact.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.83\textwidth]{walk_joint_cycles.pdf}
+\caption{Phase-aligned right and left hip, knee, and ankle angles. The first complete reference cycle after 2~s is sampled at a common phase grid. There are 20 paired cycles, four evaluation starts across each of the five training-seed pairs. Shading represents one standard deviation across seed means.}
+\label{fig:jointcycles}
+\end{figure*}
+
+\subsection{Ablations of coordination and rhythm}
+We first isolate the two additive correction branches at the main training reward. For each seed we retrain one policy with the moment-arm rhythm correction gain set to zero and one with the local musculotendon feedback gain set to zero. Both use the archived decoder and retain phase tracking, the phase-conditioned template, and the 260-output interface. At evaluation all three policies use fixed reference frequencies and averaged amplitudes.
+
+Removing the CPG correction reduces mean speed by 0.034~m/s relative to the complete controller, with a small change in joint error (0.0989 to 0.0992~rad). Removing muscle feedback reduces speed by 0.019~m/s and increases error to 0.1028~rad. Speed is therefore more sensitive to removal of the rhythmic muscle correction, whereas tracking error is more sensitive to removal of muscle feedback under this protocol. Both ablations complete 186/200 episodes versus 199/200 for the complete controller. The identical aggregate counts mask different seed-level patterns (Fig.~\ref{fig:main_paired}, bottom). The experiments measure the effect of training and evaluating without each branch, including adaptation of the learned policy.
+\begin{table*}[!t]
+\centering
+\caption{Earlier module and rhythm comparisons with default training reward. Each 5M row is based on 40 evaluations of the indicated seed. The synergy-only and reference-frequency rows compare independently trained controller variants. The adaptive and reference-frequency rows evaluate the same adaptive hierarchy checkpoint with different frequency settings.}
+\label{tab:ablation}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Seed 101} & \multicolumn{3}{c}{Seed 102} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Controller at 5M & Limit & Joint (rad) & Right hip rot. (rad) & Limit & Joint (rad) & Right hip rot. (rad) \\
+\midrule
+Synergy only & 36/40 & 0.101 & 0.129 & 1/40 & 0.109 & 0.110 \\
+Adaptive hierarchy & 34/40 & 0.108 & 0.105 & 40/40 & 0.099 & 0.118 \\
+Hierarchy at reference frequency & 39/40 & 0.106 & 0.085 & 39/40 & 0.098 & 0.105 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.93\textwidth]{figures/module_ablation.pdf}
+\caption{Module and rhythm comparisons with the default reward. Left and center show completion and right-hip rotation tracking for the two-seed ablation. Right shows completion at 3M and 5M for the separately trained shared-frequency policy (dashed) and the hierarchy evaluated at fixed reference frequencies (solid).}
+\label{fig:module_ablation}
+\end{figure*}
+
+The synergy-only policy uses the same fixed decoder and phase template. Its phase advances at the reference frequency. The implementation retains the 260-output policy shape, sets the four rhythm outputs to neutral before simulation, and removes the rhythmic muscle correction and local feedback. The comparison with the hierarchy at the reference frequency therefore measures the bundled effect of adding rhythmic and sensory corrections and allowing learned amplitudes. It cannot identify the individual contribution of each branch. Both variants are trained with the default reward and follow the same evaluation seeds. This is an earlier ablation family and is separate from Table~\ref{tab:main}.
+
+Table~\ref{tab:ablation} and Fig.~\ref{fig:module_ablation} show a pronounced seed dependence for synergy-only control. The two seeds reach the time limit in 36 and one trial, respectively. For seed 102, 37 of the 39 unsuccessful synergy-only episodes cross the reference-deviation threshold. The complete hierarchy at fixed reference frequencies reaches the limit in 39 trials for each seed and has lower right-hip rotation error for both. Whole-body error improves for seed 102 and rises slightly for seed 101. These results locate a possible benefit of the rhythm-and-feedback package and show why a single seed would give an incomplete picture.
+
+The adaptive and reference-frequency rows hold the learned hierarchical policy fixed and vary the evaluation-time frequency rule. Fixing the reference frequency improves completion for seed 101 from 34 to 39, while completion for seed 102 is 40 versus 39. Right-hip rotation error falls in both seed pairs. The effect of imposing timing therefore depends on the endpoint being measured. Greater flexibility in the command interface alone does not guarantee that the resulting test-time rhythm will be easier to control.
+
+We also trained a policy that outputs a single shared frequency and two separate amplitudes. This policy has 259 outputs and keeps the phase difference between the leg rhythms constant. At 3M steps the shared-frequency variant completes 40/40 trials versus 32/40 for the reference-frequency comparator in seed 101, and 0/40 versus 39/40 in seed 102. At 5M the shared-frequency variant completes 0/40 and 32/40 trials, versus 39/40 for both comparator seeds. The 3M checkpoint was selected after inspecting seed 101 and is included as an exploratory result. The reversal between the checkpoints shows why endpoint and cross-seed checks are important when changing the oscillator parameterization.
+
+\subsection{Proprioceptive feedback under lateral disturbance}
+\begin{table}[!t]
+\centering
+\caption{Feedback switch-off during lateral push trials. Each batch contains 24 paired pushed trials. RMS deviations are taken relative to the corresponding no-push rollout.}
+\label{tab:push}
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Batch & Feedback & Limit & Roll (rad) & Lateral (m) \\
+\midrule
+77 & Off & 18/24 & 0.0293 & 0.1046 \\
+77 & On  & 21/24 & 0.0291 & 0.1048 \\
+173 & Off & 16/24 & 0.0298 & 0.1120 \\
+173 & On  & 14/24 & 0.0308 & 0.1126 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/push_ablation.pdf}
+\caption{Lateral-disturbance comparison for the earlier three-seed hierarchy, evaluated at reference frequency. The feedback term is kept active or switched off at push onset. Completion includes all pushed trials in each batch. Deviations use paired unperturbed rollouts and the common first second after the push.}
+\label{fig:push}
+\end{figure*}
+
+The feedback branch can be evaluated without retraining by intervening at the onset of a disturbance. We apply an approximately 106-N lateral pelvic force for 0.12~s starting at simulation time 2.0~s. Each evaluation batch uses eight paired starting states per training seed for seeds 100--102. For each state we run the four combinations of perturbation present or absent and feedback kept active or set to zero at onset. The trajectories coincide before the intervention. We compare deviations from each feedback condition's own no-push trajectory over the first second after the pulse.
+
+The result differs between batches. Keeping feedback raises completion from 18 to 21 in the first batch and lowers it from 16 to 14 in the second (Table~\ref{tab:push}). The mean deviations in roll and lateral displacement change little in both batches (Fig.~\ref{fig:push}). These tests evaluate an existing gain during a specific perturbation and the immediate effects of switching the correction off. The data indicate that recovery depends on the initial state and provide limited support for a general recovery effect at the tested gain.
+
+\subsection{Contact-aligned analysis of right-knee support}
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.91\textwidth]{figures/right_knee_contact.pdf}
+\caption{The right-knee deviation persists after alignment to actual right-foot loading. Vertical dotted lines indicate reference contact estimate (left) and each rollout's measured loading onset (right). The reference contains kinematics, so the force panels show the simulated controllers.}
+\label{fig:kneecontact}
+\end{figure*}
+
+The right-knee error in Fig.~\ref{fig:jointcycles} could arise from a mismatch in where the foot contacts the ground along the reference cycle or from the shape of the motion during support. We detect right-foot loading from vertical ground reaction force, using a 30-N threshold sustained for three samples. The reference trajectory supplies kinematic poses. We estimate its contact phase using the forward displacement of the heel relative to the pelvis, following the principle of kinematic gait-event detection \cite{zeni2008gait}. This is an estimate from the model reference rather than a reference force measurement.
+
+Fig.~\ref{fig:kneecontact} compares the phase-aligned and force-aligned trajectories for the same four initial states across the five training seeds. In the 0.2--0.4~s support window, the aligned reference averages \(17.2^\circ\) of right-knee flexion, direct Qflex averages \(10.0^\circ\), and Synergy+CPG remains near \(0^\circ\). The direction of the result persists when the loading threshold is moved to 20 or 40~N and when the reference event estimate is shifted by 40~ms in either direction. The right foot is carrying load while the hierarchical knee remains extended.
+
+We compute torque contributions in the right-knee generalized coordinate. If \(\mathcal I(q)\) is the column of actuator moments for that coordinate and \(p_t\) the scalar actuator forces, the generalized muscle torque is \(\mathcal I(q_t)^\top p_t\). Summing its positive and negative contributions lets us separate the flexion and extension directions. The hierarchy shows a mean normalized quadriceps activation of 0.563, versus 0.275 for direct Qflex. The corresponding mean net muscle extension torque is approximately 164 versus 42~N\,m. Mean quadriceps feedback in the hierarchy decreases excitation by approximately 0.001 on the unit input scale in that interval, before excitation saturation. These measurements narrow the location of the discrepancy to a loaded portion of the gait.
+
+To distinguish muscle action from mechanical reactions, we split generalized constraint torque into the right knee's extension and flexion limits, equality constraints, and contact rows. For constraint force vector \(\lambda_t\) and Jacobian \(J_c(q_t)\), the generalized contribution is \(J_c(q_t)^\top\lambda_t\). We verify that the row-wise contributions sum to the simulator's generalized constraint torque at each sample. In the subset of 19 complete paired windows used for intervention comparisons, the extension limit accounts for about 139~N\,m of the 163~N\,m aggregate constraint torque in the baseline. Equality and contact contributions average approximately 43 and \(-20\)~N\,m, respectively. The extension limit is active throughout the sampled 0.2--0.4~s window.
+
+\subsection{Targeted muscle interventions}
+\begin{table*}[!t]
+\centering
+\caption{Right-knee intervention results from unchanged Synergy+CPG checkpoints. Mechanics summarize the 19 common support windows that begin on the same matched evaluation starts. Trial completion includes all 20 episodes per condition. Dashes mark an unrecorded limit decomposition.}
+\label{tab:intervention}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Evaluation setting & Knee flexion & Net muscle & Extension & Speed & Limit \\
+ & (deg) & extension (N\,m) & limit (N\,m) & (m/s) & \\
+\midrule
+Baseline & \(-0.07\) & 163.1 & 139.3 & 0.918 & 19/20 \\
+Loaded-stance quadriceps reduction, 10\% & \(-0.06\) & 147.2 & -- & 0.929 & 19/20 \\
+Loaded-stance quadriceps reduction, 20\% & \(-0.05\) & 130.8 & 109.7 & 0.923 & 19/20 \\
+Anticipatory quadriceps reduction, 20\% peak & \(-0.10\) & 136.5 & 113.5 & 0.930 & 19/20 \\
+Contact-gated hamstring feedback & \(-0.10\) & 161.4 & 131.8 & 0.934 & 18/20 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/right_hamstring_feedback.pdf}
+\caption{Contact-gated hamstring feedback. Increased hamstring excitation changes the knee-limit torque, while the knee remains near extension during the 0.2--0.4~s interval. The gray band marks this window.}
+\label{fig:intervention}
+\end{figure*}
+
+We perform single-intervention replays to examine whether the selected muscle adjustments can restore flexion. All conditions use the same five Synergy+CPG checkpoints and evaluation starting-state sequence. They modify the final excitation during evaluation. They therefore test the response of a policy trained under the base controller, including feedback from that policy to the resulting state.
+
+First, after detecting support we smoothly lower the four right quadriceps excitation commands by 10\% or 20\%. The 20\% condition reduces the mean net extension torque from 163.1 to 130.8~N\,m and the extension-limit reaction from 139.3 to 109.7~N\,m (Table~\ref{tab:intervention}). The knee stays near the extension limit. This shows that the applied reduction changes the load borne at the limit while producing little change in the measured posture. Second, to test timing, we start the same reduction profile on a descending-foot cue and confirm stance with contact force. The peak is again 20\%, but the realized mean reduction at landing is only 4.8\%. The intervention begins before measured loading in 14 of the 19 matched windows. The observed knee angle at contact increases from \(12.3^\circ\) with reactive reduction to \(13.2^\circ\) with anticipatory reduction, and sustained support flexion remains near zero.
+
+Third, we increase right hamstring excitation when the foot carries load and knee flexion is below the contact-aligned target. The additive proportional correction is bounded by 0.20 on the unit excitation scale and is clipped before delivery. Over the measured window it adds approximately 0.170 on average. The flexion component of muscle torque rises from 42.8 to 51.7~N\,m. The opposing extension component rises from 205.9 to 213.1~N\,m, leaving net extension nearly unchanged. Fig.~\ref{fig:intervention} shows the resulting knee angle and force. Completion drops from 19 to 18 episodes. The torque decomposition is descriptive because changing the actuator input also changes the states visited by the closed-loop policy.
+
+Taken together, these interventions show a consistent pattern. The tested inputs can change the force components around the right knee, yet the already trained controller and body continue to use an extended knee during support. From a design perspective, this points to the need to evaluate how support behavior is learned when phase-specific control is present during training. The existing replays quantify the sensitivity of the current controller.
+
+\section{Discussion}
+
+\subsection{What the hierarchy changes}
+The matched experiment addresses whether a structured control interface can retain walking function on a 700-actuator full-body model. Under the tested evaluation settings it yields 199 completions in 200 episodes, a lower active-joint error, and slower progression. The kinematic improvement is concentrated in the torso and upper limbs. Such a pattern is consistent with the hierarchy imposing reusable coordination while limiting independently selectable changes in muscle excitation. Rotation and support behavior can require departures from those learned patterns. The right-knee result identifies an example in which local authority remains important.
+
+There is a distinction between the number of policy outputs and the total resources used to learn control. The hierarchical output size is smaller, but the evaluation still drives all 700 muscles and training still simulates the full body. The representation also depends on the direct-policy prior. The reported protocol supports an online-budget comparison and accounts separately for the one-time prior experience. Wall-clock efficiency and total sample efficiency would require a broader accounting, including prior training, action capture, factorization, and per-step inference.
+
+The rhythm comparisons show both benefit and sensitivity. Averaging amplitudes at evaluation adds completions for the exact same trained checkpoints. A separately trained shared-frequency variant has mixed results across checkpoints and seeds. These observations motivate assessing fixed-frequency and adaptive-frequency behavior with the same performance measures and exposure to different initial phases. A policy that benefits from timing flexibility would need to use that flexibility consistently.
+
+\subsection{Biological interpretation and experimental limitations}
+The anatomy-inspired contribution is the routing of control signals. The policy issues grouped commands, the rhythm mechanism organizes their timing, and measured musculotendon signals affect excitation. The moment-arm map grounds a redistribution of rhythmic signals in the model's anatomy. These choices make it possible to inspect how information flows to muscle activation and joint dynamics. They support an interpretation as a bio-inspired controller. Agreement with human neural control would require direct comparison with human observations, including muscle-activation timing and how it changes across contact phases.
+
+The completed main experiment is a single level-ground reference-walking task. Additional speeds or tasks could expose limitations of the fixed phase template and frequency setting. Independent contact-aligned metrics from human recordings would also help distinguish accurate imitation of this one reference from general gait realism. The contact marker computed from the simulated reference is a kinematic estimate. We use it to align motion, and report the actual measured simulation forces and the sensitivity to changes in event timing separately.
+
+Five seeds support the paired direct-controller comparisons and single-branch ablations. The earlier synergy-only and shared-frequency experiments cover two seeds and a different training reward. The disturbance study uses a small number of paired conditions and a single magnitude and timing of the push, so the result concerns those tested disturbances. Independent studies can further test generalization across contact conditions, perturbation directions, and timings.
+
+We also tested a support-specific training objective in a single-seed pilot. For each loaded leg, we added a penalty of 50 times the squared positive flexion shortfall during the 0.2--0.4~s support window. At 1M steps, seed 100 completed 0/20 trials with this penalty and 8/20 with the baseline reward on the same starts. Mean speed decreased from 0.792 to 0.727~m/s. Mean right-knee flexion during support remained near zero in both conditions, while left-knee flexion decreased from 13.1 to 0.1 degrees. These paired observations concern one training seed at the early checkpoint. The five-seed 5M results use the reward in Eq.~\ref{eq:reward}.
+
+\section{Conclusion}
+We combine a phase-conditioned synergy prior, bilateral rhythm, and proprioceptive correction with Qflex for whole-body musculoskeletal walking. In the matched 5M training protocol the hierarchical controller achieves comparable completion and lower overall tracking error with slower forward speed. Each matched single-branch ablation reduces completion from 199 to 186 of 200 trials. The local direct CrossQ baseline completes 12 of 200 at the same training budget. Regional and contact-aligned diagnostics locate a persistent right-knee deviation and show why an overall tracking score can miss it. The framework and its paired evaluation characterize both the gains and the remaining local control limitations of structured muscle actuation.
+
+\appendices
+\section{Reproduction details}
+The direct prior runs for 20M steps with 16 parallel environments, four workers, a 500,000-transition replay capacity, and a 30,000-step warm-up. Its deterministic actor supplies excitation samples under evaluation seed 0. The fitting and phase-bin calculation use only the first 16 episodes. The four remaining episodes are stored with the prior artifacts. The 700-actuator decoder, the training checkpoint, and the action collection are separately identified in the experiment records.
+
+All matched 5M runs use the same online budget, replay capacity, seed list, body model, and reference trajectory. The direct Qflex and hierarchy runs use 20 flow steps, 20 action-gradient steps, and gradient step size \(10^{-2}\). CrossQ uses its Gaussian actor and batch-normalized critics. Its actor/critic and entropy learning rates are \(3\times10^{-4}\), matching the rates used in the Qflex runs. Each online training run begins from a newly initialized policy. Policy outputs are mapped from the normalized learning interface into the environment's action range.
+
+In the experiment workspace, \path{reproduce_ms700_synergy_prior.sh} provides both the from-scratch prior-training path and the path for refitting the decoder from a saved checkpoint. The output manifest identifies the source checkpoint and reconstruction artifacts by checksum. The matched CrossQ and branch-ablation batch is defined in \path{run_walk_formal_batch.py}, and its episode scoring uses \path{eval_ms700_walk_checkpoint.py}.
+
+\section{Alignment and intervention summaries}
+In the reference-aligned analysis we record angle at the same time for the simulated and target trajectories. In the contact-aligned analysis, the analysis window begins 0.2~s after detected right-foot loading, ends 0.4~s after loading, and samples only loaded frames. We count completion using the full episode data. Episodes that do not provide a comparable contact window are excluded from the paired mechanical means and retained in the completion count. The diagnostic window is the same across interventions.
+
+The target contact phase is estimated from the heel's anterior excursion relative to the pelvis. The grouping uses joint and contact forces in simulation. The individual contribution of a constraint to the right-knee coordinate is the product of its solver force and the corresponding knee Jacobian entry. For positive knee flexion coordinates the lower joint limit is the extension limit, and its reaction acts in the positive direction. Actuator and constraint terms are components of the mechanical dynamics. The reported net muscle extension torque is the magnitude in the extension direction of the summed actuator contribution.
+
+\IEEEtriggeratref{9}
 \bibliographystyle{IEEEtran}
-
 \bibliography{reference}
-
 \end{document}
-
-
-
-
-
-
-
-
