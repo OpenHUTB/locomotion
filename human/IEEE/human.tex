@@ -41,7 +41,7 @@
 \maketitle
 
 \begin{abstract}
-Muscle-driven human simulation makes it possible to study how muscle coordination and sensory feedback shape whole-body movement. Learning to walk in such a model requires discovering which of hundreds of muscles should act together and when, while maintaining balance through changing ground contact. We present a hierarchical controller that combines phase-conditioned muscle synergies, bilateral rhythm generation, and local musculotendon feedback. A Qflex policy produces 260 commands, which the controller maps to 700 muscle excitations. A separately trained direct policy provides the action data used to fit the fixed decoder. In level-ground reference walking, we compare the hierarchical and direct controllers using matched rewards and five training seeds with five million online environment steps per seed. The hierarchical controller with fixed reference frequencies and averaged amplitudes reaches the episode time limit in 199 of 200 trials, versus 198 of 200 for direct Qflex. It reduces mean active-joint tracking error from 0.1074 to 0.0989 rad, while mean forward speed decreases from 0.996 to 0.932 m/s. Direct CrossQ completes 12 of the same 200 trials. Independently removing the rhythmic muscle correction or local sensory feedback yields 186 completions in each case. Phase-aligned and contact-aligned analyses locate a remaining error in right-knee flexion during support. Targeted interventions reduce the associated extension torque without restoring support-phase flexion under the tested settings. These results characterize the trade-off between structured whole-body coordination and local joint control.
+Muscle-driven human simulation makes it possible to study how muscle coordination and sensory feedback shape whole-body movement. Learning to walk in such a model requires discovering which of hundreds of muscles should act together and when, while maintaining balance through changing ground contact. We present Synergy+CPG, a hierarchical controller that combines phase-conditioned muscle synergies, bilateral central pattern generation, and local musculotendon feedback. A Qflex policy produces 260 commands, which the controller maps to 700 muscle excitations. A separately trained direct policy provides the action data used to fit the fixed decoder. In level-ground reference walking, we compare the hierarchical and direct controllers using matched rewards and five training seeds with five million online environment steps per seed. The hierarchical controller with fixed reference frequencies and averaged amplitudes reaches the episode time limit in 199 of 200 trials, versus 198 of 200 for direct Qflex. Mean active-joint tracking error is 0.0989 rad with the hierarchy versus 0.1074 rad with direct Qflex. The improvement is concentrated in the torso and arms, with a slight increase in leg error from 0.1259 to 0.1275 rad. Mean forward speed is 0.932 versus 0.996 m/s. Direct CrossQ completes 12 of the same 200 trials. Independently removing the rhythmic muscle correction or local sensory feedback yields 186 completions in each case. Phase-aligned and contact-aligned analyses locate a remaining error in right-knee flexion during support. Targeted interventions reduce the associated extension torque without restoring support-phase flexion under the tested settings. These results characterize the trade-off between structured whole-body coordination and local joint control.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -200,7 +200,7 @@ Let \(q,\dot q\) denote generalized position and velocity, \(v_{xy}\) the enviro
           -w_{\mathrm{vel}}\|v_{xy}-(1.25,0)\|_2^2 .
  \label{eq:reward}
 \end{align}
-The position penalty covers 37 active joint coordinates. The velocity penalty uses all 85 generalized velocities. The code samples the reference immediately before the simulation step and evaluates both errors after that step. Both methods train with \(w_{\mathrm{vel}}=15\) in the main comparison. We use \(w_{\mathrm{vel}}=5\) to score reported evaluation returns for both methods. The prior and the earlier module experiments use the default training weight \(w_{\mathrm{vel}}=5\). The reward used here is the one implemented in the Walk environment.
+The position-tracking term covers 37 active joint coordinates. The velocity-tracking term with weight 0.1 uses all 85 generalized velocities. The term weighted by \(w_{\mathrm{vel}}\) penalizes deviations from the target in the forward and lateral components of the center-of-mass velocity. The code samples the reference immediately before the simulation step and evaluates the joint tracking errors after that step. Both methods train with \(w_{\mathrm{vel}}=15\) in the main comparison. We use \(w_{\mathrm{vel}}=5\) to score reported evaluation returns for both methods. The prior and the earlier module experiments use the default training weight \(w_{\mathrm{vel}}=5\). The reward used here is the one implemented in the Walk environment.
 
 \section{Experiments}
 
@@ -251,7 +251,7 @@ The matched baseline controls for the Qflex algorithm, environment, training wei
 \subsection{Five-seed performance}
 \begin{table}[!t]
 \centering
-\caption{Matched 5M Walk evaluation. Each row includes five training seeds and 200 trials. Hierarchical policies use reference frequencies. The last two rows use averaged amplitudes and were retrained with one correction disabled.}
+\caption{Matched 5M Walk evaluation. Each row includes five training seeds and 200 trials. All hierarchical conditions use reference frequencies. The averaged-amplitudes condition and both ablations tie the leg amplitudes. Each ablation disables one correction during training and evaluation.}
 \label{tab:main}
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}lrrrr@{}}
@@ -281,7 +281,11 @@ Table~\ref{tab:main} compares direct Qflex and both evaluated amplitude settings
 
 The position-tracking term accounts for about 1,027 points of the 1,145-point mean return gain. This term improves despite the drop in forward speed. Table~\ref{tab:anatomy} and the contact-phase analysis below show where that tracking improvement is expressed and which joints retain errors.
 
-The within-checkpoint amplitude comparison isolates one evaluation-time decision. With both frequencies held to the reference value, tying the amplitudes improves completion from 190 to 199 episodes, while average speed changes by about \(0.001\,\mathrm{m/s}\). A subset of these policies and evaluation starts was used to explore amplitude averaging. The paired counts describe performance on the tested starts. New evaluation starts would test generalization of the selected rule.
+The within-checkpoint amplitude comparison isolates one evaluation-time decision. With both frequencies held to the reference value, tying the amplitudes improves completion from 190 to 199 episodes, while average speed changes by about \(0.001\,\mathrm{m/s}\). Of the ten trials that changed from early termination to completion, seven had previously crossed only the yaw threshold. One trial changed from completion to an early termination at the yaw threshold. A subset of these policies and evaluation starts was used to explore amplitude averaging. The paired counts describe performance on the tested starts. We keep the resulting amplitude rule fixed in the follow-up below.
+
+\emph{Tracking at similar speeds.} We replayed the five direct Qflex and five hierarchical checkpoints from the main comparison on 20 new initial states per training-seed pair (evaluation seed 2027). Across the 100 paired trials, direct Qflex and the hierarchy reached the time limit in 98 and 99 episodes, respectively. The three early terminations triggered only the yaw limit, at steps 18 and 78 for direct Qflex and step 293 for the hierarchy. Over all trials, mean speeds were 1.000 and 0.930~m/s and mean active-joint errors were 0.1074 and 0.0993~rad, respectively. We specified a speed tolerance of 0.02~m/s before evaluation and retained pairs in which both episodes reached the time limit and their mean speeds differed by at most this tolerance. The 17 qualifying pairs came from training seeds 100, 102, and 103, with 2, 7, and 8 pairs, respectively. Mean speeds in this subset were 0.946 and 0.943~m/s, and mean active-joint errors were 0.1122 and 0.0986~rad. Torso and arm errors were lower for the hierarchy in each of the three seeds, while the direction of the leg-error difference varied.
+
+As a sensitivity analysis, we fitted a linear model to all 200 episodes with controller and realized mean speed as predictors of tracking error, using a common speed slope. We obtained percentile intervals from 2,000 bootstrap draws that resampled the five training-seed pairs with replacement, retaining all episodes for each selected pair. The estimated hierarchy-minus-direct difference was \(-0.0108\)~rad for whole-body tracking (95\% interval \([-0.0184,-0.0041]\)) and \(-0.0023\)~rad for leg tracking (\([-0.0136,0.0077]\)). The adjusted torso and arm differences were \(-0.0234\) and \(-0.0177\)~rad, respectively. The bootstrap intervals should be interpreted cautiously because they are based on only five training-seed pairs. Realized speed is measured during each rollout, so the model provides a descriptive adjustment. A controlled-speed comparison would require evaluating both methods at a common prescribed speed.
 
 \subsection{Regional tracking and phase-aligned kinematics}
 \begin{table}[!t]
@@ -307,7 +311,7 @@ Right ankle angle & 0.126 & 0.111 \\
 \end{tabular}
 \end{table}
 
-The aggregate error pools joints with distinct functions. Table~\ref{tab:anatomy} shows that much of the measured gain comes from the torso and arms. The torso error decreases from 0.0679 to 0.0475~rad, and arm error decreases from 0.1037 to 0.0866~rad. Leg error changes from 0.1259 to 0.1275~rad. This regional comparison qualifies what can be concluded from the overall error. In particular, a lower pooled error and a similar completion count can coexist with a less faithful lower-limb motion.
+The aggregate error pools joints with distinct functions. Table~\ref{tab:anatomy} shows that much of the measured gain comes from the torso and arms. The torso error decreases from 0.0679 to 0.0475~rad, and arm error decreases from 0.1037 to 0.0866~rad. Leg error increases slightly from 0.1259 to 0.1275~rad. This regional comparison qualifies what can be concluded from the overall error. In particular, a lower pooled error and a similar completion count can coexist with a less faithful lower-limb motion.
 
 The reference also limits how leg error can be interpreted. Both metatarsophalangeal (toe-base) target angles are zero throughout the supplied Walk sequence. In the 200 main evaluations of the complete hierarchy, these two coordinates together account for about 1,011 of the 5,628 position-penalty points per episode. In a separate replay of four starts per seed, we identified complete strides after the first second using ipsilateral foot loading at 30~N and divided each stance interval into thirds. For the left toe, 66\% of its penalty occurred in swing. For the right toe, 43\% occurred in the final third of stance. The same phases ranked highest at thresholds of 20 and 40~N. These penalties measure deviation from a constant target. Interpreting them as errors in human toe motion would require an independently measured toe trajectory.
 
@@ -317,10 +321,27 @@ Fig.~\ref{fig:jointcycles} shows that the left hip and right ankle of the hierar
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.83\textwidth]{walk_joint_cycles.pdf}
+\includegraphics[width=0.83\textwidth]{figures/walk_joint_cycles.pdf}
 \caption{Phase-aligned right and left hip, knee, and ankle angles. The first complete reference cycle after 2~s is sampled at a common phase grid. There are 20 paired cycles, four evaluation starts across each of the five training-seed pairs. Shading represents one standard deviation across seed means.}
 \label{fig:jointcycles}
 \end{figure*}
+
+\begin{table}[!t]
+\centering
+\caption{Cadence and forward progression in 19 paired trials completed by both controllers. Metrics use complete contact-defined cycles and are averaged within each training seed before pooling the five seed means. Table~\ref{tab:main} reports mean speed over the full evaluation.}
+\label{tab:stride_decomp}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Metric & Direct Qflex & Synergy+CPG \\
+\midrule
+Cadence (steps/min) & 105.2 & 105.1 \\
+Forward advance per step (m) & 0.572 & 0.524 \\
+Mean forward speed (m/s) & 1.001 & 0.918 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Cadence and forward advance.} We used the force and velocity traces from the same four starts per seed and retained the 19 paired trials in which both controllers reached the time limit. For each foot, a stride spans successive loading onsets after the first second. We identify loading at 30~N and require a threshold crossing to persist for three control steps. We integrate forward center-of-mass velocity over each complete stride and count two steps per stride to estimate mean forward advance per step. Cadence is obtained from the step count and total stride duration. Table~\ref{tab:stride_decomp} shows nearly identical cadence and about 8\% less forward advance per step with Synergy+CPG in this subset. The pattern persists at 20 and 40~N. The contribution of the right-knee posture to the change in forward advance remains unresolved.
 
 \subsection{Ablations of coordination and rhythm}
 We first isolate the two additive correction branches at the main training reward. For each seed we retrain one policy with the moment-arm rhythm correction gain set to zero and one with the local musculotendon feedback gain set to zero. Both use the archived decoder and retain phase tracking, the phase-conditioned template, and the 260-output interface. At evaluation all three policies use fixed reference frequencies and averaged amplitudes.
@@ -441,7 +462,7 @@ Taken together, these interventions show a consistent pattern. The tested inputs
 \section{Discussion}
 
 \subsection{What the hierarchy changes}
-The matched experiment addresses whether a structured control interface can retain walking function on a 700-actuator full-body model. Under the tested evaluation settings it yields 199 completions in 200 episodes, a lower active-joint error, and slower progression. The kinematic improvement is concentrated in the torso and upper limbs. Such a pattern is consistent with the hierarchy imposing reusable coordination while limiting independently selectable changes in muscle excitation. Rotation and support behavior can require departures from those learned patterns. The right-knee result identifies an example in which local authority remains important.
+The matched experiment addresses whether a structured control interface can retain walking function on a 700-actuator full-body model. Under the tested evaluation settings it yields 199 completions in 200 episodes, a lower active-joint error, and slower progression. In the 19 completed contact-trace pairs, the controllers took about 105 steps per minute, but the hierarchy advanced 4.8~cm less per step on average (Table~\ref{tab:stride_decomp}). The kinematic improvement is concentrated in the torso and upper limbs. Such a pattern is consistent with the hierarchy imposing reusable coordination while limiting independently selectable changes in muscle excitation. Rotation and support behavior can require departures from those learned patterns. The right-knee result identifies an example in which local authority remains important.
 
 There is a distinction between the number of policy outputs and the total resources used to learn control. The hierarchical output size is smaller, but the evaluation still drives all 700 muscles and training still simulates the full body. The representation also depends on the direct-policy prior. The reported protocol supports an online-budget comparison and accounts separately for the one-time prior experience. Wall-clock efficiency and total sample efficiency would require a broader accounting, including prior training, action capture, factorization, and per-step inference.
 
@@ -457,7 +478,7 @@ Five seeds support the paired direct-controller comparisons and single-branch ab
 We also tested a support-specific training objective in a single-seed pilot. For each loaded leg, we added a penalty of 50 times the squared positive flexion shortfall during the 0.2--0.4~s support window. At 1M steps, seed 100 completed 0/20 trials with this penalty and 8/20 with the baseline reward on the same starts. Mean speed decreased from 0.792 to 0.727~m/s. Mean right-knee flexion during support remained near zero in both conditions, while left-knee flexion decreased from 13.1 to 0.1 degrees. These paired observations concern one training seed at the early checkpoint. The five-seed 5M results use the reward in Eq.~\ref{eq:reward}.
 
 \section{Conclusion}
-We combine a phase-conditioned synergy prior, bilateral rhythm, and proprioceptive correction with Qflex for whole-body musculoskeletal walking. In the matched 5M training protocol the hierarchical controller achieves comparable completion and lower overall tracking error with slower forward speed. Each matched single-branch ablation reduces completion from 199 to 186 of 200 trials. The local direct CrossQ baseline completes 12 of 200 at the same training budget. Regional and contact-aligned diagnostics locate a persistent right-knee deviation and show why an overall tracking score can miss it. The framework and its paired evaluation characterize both the gains and the remaining local control limitations of structured muscle actuation.
+We combine a phase-conditioned synergy prior, bilateral rhythm, and proprioceptive correction with Qflex for whole-body musculoskeletal walking. In the matched 5M training protocol the hierarchical controller achieves comparable completion and lower overall tracking error with slower forward speed. In the contact-trace subset, the hierarchy covered less distance per step at a similar mean cadence. Each matched single-branch ablation reduces completion from 199 to 186 of 200 trials. The local direct CrossQ baseline completes 12 of 200 at the same training budget. Regional and contact-aligned diagnostics locate a persistent right-knee deviation and show why an overall tracking score can miss it. The framework and its paired evaluation characterize both the gains and the remaining local control limitations of structured muscle actuation.
 
 \appendices
 \section{Reproduction details}
@@ -466,6 +487,8 @@ The direct prior runs for 20M steps with 16 parallel environments, four workers,
 All matched 5M runs use the same online budget, replay capacity, seed list, body model, and reference trajectory. The direct Qflex and hierarchy runs use 20 flow steps, 20 action-gradient steps, and gradient step size \(10^{-2}\). CrossQ uses its Gaussian actor and batch-normalized critics. Its actor/critic and entropy learning rates are \(3\times10^{-4}\), matching the rates used in the Qflex runs. Each online training run begins from a newly initialized policy. Policy outputs are mapped from the normalized learning interface into the environment's action range.
 
 In the experiment workspace, \path{reproduce_ms700_synergy_prior.sh} provides both the from-scratch prior-training path and the path for refitting the decoder from a saved checkpoint. The output manifest identifies the source checkpoint and reconstruction artifacts by checksum. The matched CrossQ and branch-ablation batch is defined in \path{run_walk_formal_batch.py}, and its episode scoring uses \path{eval_ms700_walk_checkpoint.py}.
+
+To reproduce Table~\ref{tab:stride_decomp}, run \texttt{python analyze\_strides.py} in the manuscript's \path{stride/} directory. The accompanying \path{stride_summary.csv} records completion, cycle counts for each foot, summed cycle duration, and integrated forward distance for every trial at 20, 30, and 40~N. The script applies the paired inclusion rule and averages the resulting metrics within and then across training seeds. Its \texttt{--traces} option recomputes the trial totals from the original force and episode files.
 
 \section{Alignment and intervention summaries}
 In the reference-aligned analysis we record angle at the same time for the simulated and target trajectories. In the contact-aligned analysis, the analysis window begins 0.2~s after detected right-foot loading, ends 0.4~s after loading, and samples only loaded frames. We count completion using the full episode data. Episodes that do not provide a comparable contact window are excluded from the paired mechanical means and retained in the completion count. The diagnostic window is the same across interventions.

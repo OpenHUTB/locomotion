@@ -12,7 +12,7 @@ $output = (New-Item -ItemType Directory -Path $OutputDirectory -Force).FullName
 $fonts = (New-Item -ItemType Directory -Path (Join-Path $build 'build-fonts') -Force).FullName
 $figures = (New-Item -ItemType Directory -Path (Join-Path $build 'figures') -Force).FullName
 
-$files = 'human.tex', 'reference.bib', 'IEEEtran.cls', 'IEEEtran.bst', 'ieee_windows_fonts.tex', 'walk_joint_cycles.pdf'
+$files = 'human.tex', 'reference.bib', 'IEEEtran.cls', 'IEEEtran.bst', 'ieee_windows_fonts.tex'
 foreach ($name in $files) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $build -Force
 }
